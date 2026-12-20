@@ -32,17 +32,12 @@ var helpers = template.FuncMap{
 	"themeInit":         func() template.JS { return template.JS(themeInit) },
 	"justPostedInit":    func() template.JS { return template.JS(justPostedInit) },
 	"homeFoldInit":      func() template.JS { return template.JS(homeFoldInit) },
-	"age":               age,
-	"day":               func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006") },
-	"date":              dateTime,
 	"avatar":            avatar,
 	"defaultAvatar":     defaultAvatar,
 	"c64":               func() string { return c64 },
 	"zx":                func() string { return zx },
 	"icon":              icon,
 	"scope":             communityLabel,
-	"cardReason":        cardReason,
-	"cardLength":        cardLength,
 	"wordmark":          communityWordmark,
 	"body":              body,
 	"storyBody":         storyBody,
@@ -147,18 +142,18 @@ func makeIcon(name string) template.HTML {
 
 // Buttons and read-only counts use the same names and accessible labels.
 type reaction struct {
-	Name, Label string
-	Count       int
+	Name  string
+	Count int
 }
 
 func (it *item) Reactions() [6]reaction {
 	return [6]reaction{
-		{"love", "Love", it.Love},
-		{"fun", "Fun", it.Fun},
-		{"insightful", "Insightful", it.Insightful},
-		{"thanks", "Thank you", it.Thanks},
-		{"wtf", "WTF", it.WTF},
-		{"sad", "Sad", it.Sad},
+		{"love", it.Love},
+		{"fun", it.Fun},
+		{"insightful", it.Insightful},
+		{"thanks", it.Thanks},
+		{"wtf", it.WTF},
+		{"sad", it.Sad},
 	}
 }
 

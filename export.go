@@ -169,7 +169,7 @@ func (q *request) exportAccount(f url.Values) error {
 			if err = enc.Encode(struct {
 				ID, Time, Item, Expires, Revoked, Submitted, Reviewed         int64
 				Scope, Action, Reason, Explanation, Appeal, Outcome, Response string
-			}{c.ID, c.Time, c.Item, c.Expires, c.Revoked, c.Submitted, c.Reviewed, communityLabel(c.Sub), c.Label(), c.ReasonText(), c.Note, c.Appeal, c.Outcome, c.Reply}); err != nil {
+			}{c.ID, c.Time, c.Item, c.Expires, c.Revoked, c.Submitted, c.Reviewed, communityLabel(c.Sub), english.cardLabel(c.Kind), english.cardReason(c.Reason), c.Note, c.Appeal, c.Outcome, c.Reply}); err != nil {
 				return err
 			}
 		}

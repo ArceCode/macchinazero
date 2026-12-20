@@ -11,7 +11,18 @@ import (
 )
 
 func TestPostingCooldown(t *testing.T) {
+	for _, lang := range []locale{english, italian} {
+		t.Run(lang.code(), func(t *testing.T) { checkPostingCooldown(t, lang) })
+	}
+}
+
+func checkPostingCooldown(t *testing.T, lang locale) {
 	s := testStore(t)
+	must(t, s.initLanguage(lang))
+	message, heading := "You can post again in ", "Your draft"
+	if lang == italian {
+		message, heading = "Puoi pubblicare di nuovo tra ", "La tua bozza"
+	}
 	now := time.Now().Unix()
 	key := founder(t, s, "writer")
 	_, err := s.do("HDEL", s.prefix+"u:writer", "founder", "mod")
@@ -64,7 +75,7 @@ func TestPostingCooldown(t *testing.T) {
 		f.Set("text", "\nHello </textarea> & voilà\n")
 		w := post(tc.path, tc.kind, f, 429)
 		wait := number(w.Header().Get("Retry-After"))
-		if wait < tc.window-2 || wait > tc.window || !strings.HasPrefix(w.Body.String(), "You can post again in ") || w.Header().Get("Location") != "" {
+		if wait < tc.window-2 || wait > tc.window || !strings.HasPrefix(w.Body.String(), message) || w.Header().Get("Location") != "" {
 			t.Fatalf("bad cooldown %s: %d", tc.kind, wait)
 		}
 		id, err := redis.Int64(s.do("GET", s.prefix+"seq"))
@@ -82,7 +93,7 @@ func TestPostingCooldown(t *testing.T) {
 		if wait <= 0 || wait > 6 {
 			t.Fatalf("retry restarted %s cooldown", tc.kind)
 		}
-		for _, field := range append(tc.fields, "\n\nHello &lt;/textarea&gt; &amp; voilà\n", `data-retry-after="`+num(wait)+`"`) {
+		for _, field := range append(tc.fields, heading, message, "\n\nHello &lt;/textarea&gt; &amp; voilà\n", `data-retry-after="`+num(wait)+`"`) {
 			if !strings.Contains(w.Body.String(), field) {
 				t.Fatalf("missing retry field %q", field)
 			}

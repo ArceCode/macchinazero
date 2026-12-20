@@ -4,7 +4,6 @@ import (
 	"crypto/hmac"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/url"
 	"strings"
@@ -20,20 +19,21 @@ var (
 
 // These numeric categories are the only reasons that reach the public log.
 // Append new categories without reordering old ones.
-var cardReasons = []string{"", "Spam or advertising", "Harassment", "Personal attacks", "Privacy violation", "Vote or account manipulation", "Cheating", "Repeated disruption", "Other rule violation"}
+var cardReasons = []string{"", "cards.spam", "cards.harassment", "cards.attacks", "cards.privacy",
+	"cards.manipulation", "cards.cheating", "cards.disruption", "cards.other"}
 
 const permanent int64 = 253402300800
 
-func cardReason(n int64) string {
+func (l locale) cardReason(n int64) string {
 	if n > 0 && n < int64(len(cardReasons)) {
-		return cardReasons[n]
+		return l.text(cardReasons[n])
 	}
-	return "Other rule violation"
+	return l.text("cards.other")
 }
 
-func cardLength(n int64) string {
+func (l locale) cardLength(n int64) string {
 	if n == 0 {
-		return "Permanent"
+		return l.text("cards.permanent")
 	}
 	for _, unit := range []struct {
 		seconds int64
@@ -42,9 +42,9 @@ func cardLength(n int64) string {
 		if n%unit.seconds == 0 {
 			count := n / unit.seconds
 			if count == 1 {
-				return "1 " + unit.name
+				return l.text("cards." + unit.name)
 			}
-			return fmt.Sprintf("%d %ss", count, unit.name)
+			return l.text("cards."+unit.name+"s", count)
 		}
 	}
 	return ""
@@ -56,23 +56,26 @@ type cardRecord struct {
 	Kind, Name, Sub, Note, Appeal, Outcome, Reply                                                string
 }
 
-func (c cardRecord) ReasonText() string { return cardReason(c.Reason) }
-func (c cardRecord) End() string {
-	if c.Expires == permanent {
-		return "Permanent"
+func (c cardRecord) Permanent() bool { return c.Expires == permanent }
+
+func (q *request) CardEnd(t int64) string {
+	if t == permanent {
+		return q.lang.text("cards.permanent")
 	}
-	return dateTime(c.Expires)
+	return q.lang.dateTime(t)
 }
-func (c cardRecord) Label() string {
-	switch c.Kind {
+
+func (l locale) cardLabel(kind string) string {
+	switch kind {
 	case "yellow":
-		return "Yellow card"
+		return l.text("cards.yellow")
 	case "auto":
-		return "Third yellow · 7-day ban"
+		return l.text("cards.automatic")
 	default:
-		return "Red card"
+		return l.text("cards.red")
 	}
 }
+
 func (c cardRecord) CanAppeal(now int64) bool {
 	return c.Appeal == "" && c.Revoked == 0 && (now < c.Time+190*86400 || now < c.Expires)
 }
@@ -89,7 +92,6 @@ type cardPage struct {
 }
 
 func (b *cardPage) Reasons() []string { return cardReasons }
-func (b *cardPage) BanEnd() string    { return cardRecord{Expires: b.Ban}.End() }
 
 type cardScope struct {
 	Sub             string
@@ -97,7 +99,7 @@ type cardScope struct {
 	Ban             int64
 }
 
-func (s cardScope) BanEnd() string { return cardRecord{Expires: s.Ban}.End() }
+func (s cardScope) Permanent() bool { return s.Ban == permanent }
 
 type profileCards struct {
 	Rows       []cardScope
@@ -154,7 +156,7 @@ func (p *page) cardPage(args url.Values, n int64) error {
 	p.Cards = &cardPage{}
 	name := strings.ToLower(strings.TrimSpace(args.Get("name")))
 	if p.Path == "/account/cards" {
-		p.Mode, p.Title, name = "mine", "My moderation notices", p.viewer()
+		p.Mode, p.Title, name = "mine", p.lang.text("cards.mine"), p.viewer()
 	} else {
 		if !p.User.Reviewer() {
 			return missing()
@@ -169,12 +171,12 @@ func (p *page) cardPage(args url.Values, n int64) error {
 		if err := p.checkCommunity(p.Sub); err != nil {
 			return err
 		}
-		p.Mode, p.Title = "banned", "Banned users"
+		p.Mode, p.Title = "banned", p.lang.text("cards.banned")
 		if args.Get("tab") == "appeals" {
-			p.Mode, p.Title = "appeals", "Appeals"
+			p.Mode, p.Title = "appeals", p.lang.text("cards.appeals")
 		}
 		if args.Get("tab") == "all" && p.User.HomeModerator() {
-			p.Mode, p.Title = "allappeals", "All appeals"
+			p.Mode, p.Title = "allappeals", p.lang.text("cards.all_appeals")
 		}
 		if args.Has("item") {
 			id, err := parseID(args.Get("item"))
@@ -199,7 +201,7 @@ func (p *page) cardPage(args url.Values, n int64) error {
 				}
 				return err
 			}
-			p.Mode, p.Title = "member", "Moderate user"
+			p.Mode, p.Title = "member", p.lang.text("cards.moderate_member")
 		}
 	}
 	raw, err := p.run(cards, p.Mode, p.Now, p.viewer(), p.Sub, name, (n-1)*feedSize, feedSize)
@@ -221,22 +223,21 @@ type cardDecision struct {
 	Escalates                                                    bool
 }
 
-func (d cardDecision) Summary() string {
+func (l locale) cardSummary(d *cardDecision) string {
 	switch d.Op {
 	case "revoke":
-		return "Revoke card #" + num(d.ID)
+		return l.text("cards.revoke_id", d.ID)
 	case "uphold":
-		return "Uphold card #" + num(d.ID)
+		return l.text("cards.uphold_id", d.ID)
 	}
 	if d.Escalates {
-		return "Third yellow · automatic 7-day ban"
+		return l.text("cards.escalation")
 	}
 	if d.Kind == "yellow" {
-		return "Yellow card · expires in 90 days"
+		return l.text("cards.warning_summary")
 	}
-	return "Red card · " + cardLength(d.Duration)
+	return l.text("cards.red") + " · " + l.cardLength(d.Duration)
 }
-func (d cardDecision) ReasonText() string { return cardReason(d.Reason) }
 
 func cardDuration(f url.Values) (int64, error) {
 	switch f.Get("length") {
@@ -309,7 +310,7 @@ func (q *request) cardAction(path string, f url.Values) error {
 	if !f.Has("sub") || !username.MatchString(d.Name) || !q.User.CanModerate(d.Sub) {
 		return missing()
 	}
-	p := &page{request: q, Path: path, Sub: d.Sub, View: "cards", Title: "Review decision", Cards: &cardPage{Review: &d}}
+	p := &page{request: q, Path: path, Sub: d.Sub, View: "cards", Title: q.lang.text("cards.review_decision"), Cards: &cardPage{Review: &d}}
 	if op == "issue" {
 		if err := p.cardPage(f, 1); err != nil {
 			return err
@@ -343,7 +344,7 @@ func (q *request) cardAction(path string, f url.Values) error {
 			}
 		}
 		p.Cards.Review = &d
-		p.Title = "Review decision"
+		p.Title = q.lang.text("cards.review_decision")
 	} else if op == "revoke" || op == "uphold" {
 		if d.Note == "" {
 			return bad("Explain your decision to the member.")

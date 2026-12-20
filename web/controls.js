@@ -11,7 +11,7 @@ function toast(message, undo) {
   box.replaceChildren(message);
   if (undo) {
     const button = document.createElement('button');
-    button.textContent = 'Undo';
+    button.textContent = /*t:undo*/'Undo';
     button.onclick = () => undo.click();
     box.append(button);
   }
@@ -22,9 +22,9 @@ function toast(message, undo) {
 async function copyURL(link) {
   try {
     await navigator.clipboard.writeText(link);
-    toast('Link copied');
+    toast(/*t:link_copied*/'Link copied');
   } catch {
-    window.prompt('Copy link',link);
+    window.prompt(/*t:copy_link*/'Copy link',link);
   }
 }
 
@@ -51,16 +51,13 @@ function initThemePicker(picker) {
   if (!picker || typeof siteTheme === 'undefined') return;
   const summary = $('summary', picker);
   const buttons = picker.querySelectorAll('button');
+  const label = $('[role=group]', picker).getAttribute('aria-label');
+  const names = Object.fromEntries([...buttons].map(button => [button.value, button.textContent]));
   siteTheme.subscribe((mode, scheme) => {
-    for (const button of buttons) {
-      const selected = button.value === mode;
-      button.setAttribute('aria-pressed', selected);
-      if (selected) {
-        const detail = mode === 'system' ? ' (' + scheme + ')' : '';
-        summary.title = 'Theme: ' + button.textContent + detail;
-        summary.setAttribute('aria-label',summary.title);
-      }
-    }
+    for (const button of buttons) button.setAttribute('aria-pressed', button.value === mode);
+    const detail = mode === 'system' ? ' (' + names[scheme].toLowerCase() + ')' : '';
+    summary.title = label + ': ' + names[mode] + detail;
+    summary.setAttribute('aria-label',summary.title);
   });
   for (const button of buttons) {
     button.onclick = () => {
@@ -106,7 +103,7 @@ function enableFolding(bar, openAll) {
     const branch = button.closest('.comment');
     branch.classList.toggle('collapsed',closed);
     button.setAttribute('aria-expanded',!closed);
-    button.setAttribute('aria-label',closed ? 'Expand branch' : 'Collapse branch');
+    button.setAttribute('aria-label',closed ? /*t:expand_branch*/'Expand branch' : /*t:collapse_branch*/'Collapse branch');
     button.textContent = closed ? '[+ ' + (button.dataset.count || 1) + ']' : '[−]';
   }
   document.addEventListener('click',event => {
@@ -189,7 +186,7 @@ function enableSharing(shareMenu) {
     try {
       await navigator.share({url});
     } catch (err) {
-      if (err.name !== 'AbortError') toast('Sharing unavailable. Try Copy link.');
+      if (err.name !== 'AbortError') toast(/*t:sharing_unavailable_try_copy_link*/'Sharing unavailable. Try Copy link.');
     }
   };
 }
@@ -422,8 +419,8 @@ function waitToPost(form, seconds, notice) {
       return;
     }
     const time = left >= 60 ? Math.floor(left/60) + ' min ' + left%60 + ' sec'
-      : left + (left === 1 ? ' second' : ' seconds');
-    notice.textContent = 'You can post again in ' + time + '.';
+      : left + ' ' + (left === 1 ? /*t:wait_second*/'second' : /*t:wait_seconds*/'seconds');
+    notice.textContent = /*t:wait_to_post*/'You can post again in %s.'.replace('%s', time);
     setTimeout(tick,1000);
   }
   tick();
@@ -520,7 +517,7 @@ document.addEventListener('submit',async e => {
     }
     if (report) {
       const story = item.classList.contains('story');
-      $('#report-title',dialog).textContent = story ? 'Report story' : 'Report comment';
+      $('#report-title',dialog).textContent = story ? /*t:report_story*/'Report story' : /*t:report_comment*/'Report comment';
       const title = $('[data-story-title]',dialog);
       title.hidden = !story;
       title.textContent = story ? $('.headline',item).textContent : '';
@@ -528,8 +525,8 @@ document.addEventListener('submit',async e => {
       reason.value = '';
       reason.onchange = () => {
         send.disabled = !reason.value;
-        send.textContent = !reason.value ? 'Send report' : reason.value === 'privacy'
-          ? 'Send report · Free' : 'Send report · 1 streetcred';
+        send.textContent = !reason.value ? /*t:send_report*/'Send report' : reason.value === 'privacy'
+          ? /*t:send_report_free*/'Send report · Free' : /*t:send_report_paid*/'Send report · 1 streetcred';
       };
       reason.onchange();
       if (!await confirmAction(dialog,'report')) return;
@@ -539,9 +536,9 @@ document.addEventListener('submit',async e => {
       body.set('version',button.dataset.version);
     }
     const res = await fetch('/vote',{method:'POST',body,headers:{'X-Fragment':'vote'}});
-    if (res.status === 204) return toast('There is no vote to undo.');
+    if (res.status === 204) return toast(/*t:there_is_no_vote_to_undo*/'There is no vote to undo.');
     const doc = new DOMParser().parseFromString(await res.text(),'text/html');
-    if (!res.ok) return toast($('.notice [data-vote-help]',doc) || $('.notice',doc)?.textContent || 'Please try again.');
+    if (!res.ok) return toast($('.notice [data-vote-help]',doc) || $('.notice',doc)?.textContent || /*t:please_try_again*/'Please try again.');
     const data = $('[data-result]',doc);
     if (!data) return location.reload();
     const row = item.classList.contains('comment') ? $('.comment-row',item) : item;
@@ -560,10 +557,10 @@ document.addEventListener('submit',async e => {
     const updated = $(reportControl,doc);
     if (updated) $(reportControl,row)?.replaceWith(updated);
     const undo = $('.score [value=undo]',row);
-    if (button.value === 'up' || button.value === 'down') toast('Vote counts in 60s · −'+data.dataset.paid+' streetcred',undo);
-    if (report) toast(body.get('reason') === 'privacy' ? 'Privacy report sent for review.' : 'Report sent. The score is unchanged.');
-    if (button.value === 'undo') toast('Vote undone');
-    if (button.value === 'save') toast(data.dataset.result === 'saved' ? 'Saved' : 'Bookmark removed');
-  } catch { toast('Connection interrupted. Reload to check your vote.'); }
+    if (button.value === 'up' || button.value === 'down') toast(/*t:vote_counts_in_60s*/'Vote counts in 60s · −'+data.dataset.paid+' streetcred',undo);
+    if (report) toast(body.get('reason') === 'privacy' ? /*t:privacy_report_sent*/'Privacy report sent for review.' : /*t:report_sent_the_score_is_unchanged*/'Report sent. The score is unchanged.');
+    if (button.value === 'undo') toast(/*t:vote_undone*/'Vote undone');
+    if (button.value === 'save') toast(data.dataset.result === 'saved' ? /*t:saved*/'Saved' : /*t:bookmark_removed*/'Bookmark removed');
+  } catch { toast(/*t:connection_interrupted_reload_to_check_your_vote*/'Connection interrupted. Reload to check your vote.'); }
   finally { delete item.dataset.busy; }
 });

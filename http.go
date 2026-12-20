@@ -22,21 +22,23 @@ const smallFormLimit = 32 << 10
 // restart. A deploy needs no version flag or per-request filesystem work.
 var webRelease = func() string {
 	h := sha256.New()
-	entries, err := files.ReadDir("web")
-	if err != nil {
-		panic(err)
-	}
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() {
-			continue
-		}
-		data, err := files.ReadFile("web/" + name)
+	for _, dir := range []string{"web", "locales"} {
+		entries, err := files.ReadDir(dir)
 		if err != nil {
 			panic(err)
 		}
-		h.Write([]byte(name + "\x00"))
-		h.Write(data)
+		for _, entry := range entries {
+			name := entry.Name()
+			if entry.IsDir() {
+				continue
+			}
+			data, err := files.ReadFile(dir + "/" + name)
+			if err != nil {
+				panic(err)
+			}
+			h.Write([]byte(name + "\x00"))
+			h.Write(data)
+		}
 	}
 	return base64.RawURLEncoding.EncodeToString(h.Sum(nil)[:12])
 }()
@@ -60,6 +62,7 @@ type request struct {
 	renew  bool
 	Work   *challenge
 	public cacheRead
+	lang   locale
 	ip     net.IP
 	source string
 }
@@ -228,10 +231,21 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// A worker at the root can handle navigation throughout the site.
-	if r.Method != "POST" && r.URL.Path == "/sw.js" {
-		h.Set("Content-Type", "text/javascript; charset=utf-8")
+	if r.Method != "POST" && (r.URL.Path == "/sw.js" || r.URL.Path == "/static/site.webmanifest") {
+		lang, err := a.siteLanguage()
+		if err != nil {
+			http.Error(w, "Service unavailable", 503)
+			return
+		}
+		h.Set("Content-Language", lang.code())
 		h.Set("Cache-Control", "no-cache")
-		w.Write(a.worker)
+		if r.URL.Path == "/static/site.webmanifest" {
+			h.Set("Content-Type", "application/manifest+json")
+			w.Write(a.resources(lang).manifest)
+			return
+		}
+		h.Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(a.resources(lang).worker)
 		return
 	}
 	if r.Method != "POST" && r.URL.Path == "/robots.txt" {
@@ -256,14 +270,19 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
 			"miniere.ttf", "miniere.js", "miniere-art.js", "miniere-rope.js", "miniere-live.js", "miniere-chat.js", "miniere.css", "miniere.svg",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
-			"site.webmanifest", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
-			b, _ := files.ReadFile("web/" + name)
 			h.Set("Cache-Control", "public, max-age=3600")
-			if name == "site.webmanifest" {
-				h.Set("Content-Type", "application/manifest+json")
+			h.Set("Content-Type", mime.TypeByExtension(name[strings.LastIndexByte(name, '.'):]))
+			lang := english
+			if r.URL.Query().Get("lang") == "it" {
+				lang = italian
+			}
+			b, localized := a.resources(lang).scripts[name]
+			if localized {
+				h.Set("Content-Language", lang.code())
 			} else {
-				h.Set("Content-Type", mime.TypeByExtension(name[strings.LastIndexByte(name, '.'):]))
+				b, _ = files.ReadFile("web/" + name)
 			}
 			w.Write(b)
 		default:
@@ -287,11 +306,12 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		q.public.path = ""
 		q.Work = nil
+		p.message = q.lang.problem(p.message)
 		if q.postRequest() || r.URL.Path == "/chat/sync" {
 			http.Error(w, p.message, p.code)
 			return
 		}
-		q.render(p.code, &page{request: q, Title: http.StatusText(p.code), View: "error", Message: p.message})
+		q.render(p.code, &page{request: q, Title: q.lang.problem(http.StatusText(p.code)), View: "error", Message: p.message})
 	}
 }
 
@@ -407,7 +427,7 @@ func (q *request) handle() error {
 	}
 	if q.User.needsCommentRules() && !allowedBeforeAcceptance(r) {
 		return q.render(http.StatusOK, &page{request: q, View: "comment-policy",
-			Title: "Posting rules", Path: "/account/comments", Return: localPath(r.URL.RequestURI())})
+			Title: q.lang.text("title.posting_rules"), Path: "/account/comments", Return: localPath(r.URL.RequestURI())})
 	}
 	if path == "/chat" && q.room != nil {
 		if q.User == nil {
@@ -416,7 +436,7 @@ func (q *request) handle() error {
 		if _, err := q.chatAccess("-", "", ""); err != nil {
 			return err
 		}
-		return q.render(http.StatusOK, &page{request: q, View: "chat", Path: path, Title: "Home chat"})
+		return q.render(http.StatusOK, &page{request: q, View: "chat", Path: path, Title: q.lang.text("layout.home_chat")})
 	}
 	if path == "/miniere" {
 		return q.minePage()
@@ -466,7 +486,7 @@ func (q *request) render(code int, p *page) error {
 			return out.err
 		}
 		log.Printf("template error: %v", err)
-		http.Error(q.w, "Rendering error", 500)
+		http.Error(q.w, q.lang.problem("Rendering error"), 500)
 		return nil
 	}
 	if out.started {

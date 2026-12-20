@@ -303,8 +303,8 @@ dialog ul{padding-left:20px}
 .crew.ours.blue{background:linear-gradient(-90deg,#69e8ef21,transparent)}
 .crew:enabled:hover :is(#gold,#blue){text-decoration:underline}
 .crew:enabled .scoreLabel{padding-top:4px}
-body.playing .turn[data-crew="Blue"] :is(#status,#clock){color:var(--blue)}
-body.playing .turn[data-crew="Gold"] :is(#status,#clock){color:var(--gold)}
+body.playing .turn[data-crew="1"] :is(#status,#clock){color:var(--blue)}
+body.playing .turn[data-crew="0"] :is(#status,#clock){color:var(--gold)}
 @media(max-height:850px){
   .faces{--portrait:20px}
 }
@@ -549,7 +549,7 @@ body.playing.withChat main{
 #chatLog b{font-size:13px}
 .chatBlue b{color:var(--blue)}
 .chatGold b{color:var(--gold)}
-#chatLog b.mine:after{content:" (you)";font-size:11px;font-weight:400;color:#c1b9d8}
+#chatLog b small{font-size:11px;font-weight:400;color:#c1b9d8}
 #chatLog span{white-space:pre-wrap;unicode-bidi:plaintext}
 #chatEmpty{margin:0 12px auto;text-align:center;color:#b1a7d0;font-size:13px}
 #chatLog:empty{flex:.5}

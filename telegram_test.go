@@ -342,14 +342,14 @@ func TestTelegramFeedbackOnError(t *testing.T) {
 func TestTelegramFeedbackBudget(t *testing.T) {
 	b := &telegram{}
 	for i := int64(1); i <= 60; i++ {
-		if b.notice(i, num(i), 100, "help") == nil {
+		if b.notice(i, num(i), 100, english, "help") == nil {
 			t.Fatal("missing help")
 		}
 	}
-	if b.notice(61, "61", 159, "help") != nil || len(b.notices) != 60 {
+	if b.notice(61, "61", 159, english, "help") != nil || len(b.notices) != 60 {
 		t.Fatal("feedback delivery is unbounded")
 	}
-	if b.notice(61, "61", 160, "help") == nil || len(b.notices) != 1 {
+	if b.notice(61, "61", 160, english, "help") == nil || len(b.notices) != 1 {
 		t.Fatal("expired feedback budget did not reset")
 	}
 }

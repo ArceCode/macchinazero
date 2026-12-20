@@ -41,7 +41,7 @@ func reviewCard(t *testing.T, q *request, f url.Values) url.Values {
 	q.w = w
 	must(t, q.post("/cards", f))
 	offer := regexp.MustCompile("name=\"decision\" value=\"([^\"]+)\"").FindStringSubmatch(w.Body.String())
-	if len(offer) != 2 || !strings.Contains(w.Body.String(), "Confirm decision") {
+	if len(offer) != 2 || !strings.Contains(w.Body.String(), q.lang.text("cards.confirm")) {
 		t.Fatalf("missing confirmation: status %d", w.Code)
 	}
 	return url.Values{"op": {"confirm"}, "decision": {offer[1]}}
