@@ -430,16 +430,27 @@ func (q *request) chatSync(f url.Values) error {
 			return err
 		}
 		if balance == nil {
-			balance = &q.User.Balance
 			op = "read"
 		} else {
 			op = "paid"
 		}
 	}
-	if balance == nil && op == "read" {
-		balance = &q.User.Balance
+	// A paid action can race a vote or mining in another tab. Pair the
+	// current amount with its transaction number, never the pre-charge one.
+	if balance != nil {
+		u := q.User
+		values, err := redis.Values(q.do("HMGET", q.prefix+"u:"+u.Name, "balance", "tx", "held"))
+		if err != nil {
+			return err
+		}
+		if _, err := redis.Scan(values, &u.Balance, &u.BalanceSeq, &u.Held); err != nil {
+			return err
+		}
 	}
-	page.Balance = balance
+	if balance != nil || op == "read" {
+		page.Balance = &q.User.Balance
+		q.balanceHeader()
+	}
 	if v := page.Ballot; v != nil {
 		start = v.start
 		if v.Passed && (f.Get("op") == "request-ban" || f.Get("op") == "support-ban") {

@@ -56,7 +56,7 @@
     {{end}}
     <li>{{t "delete_account.review"}} <a href="/activity">{{t "delete_account.activity"}}</a> {{t "delete_account.before_deleting"}}</li>
     <li>{{t "delete_account.identification"}} {{t "privacy.you_can"}} <a href="/privacy#{{if .HasContact}}contact{{else}}comments{{end}}">{{t "privacy.request_removal"}}</a> {{t "delete_account.after_leaving"}}</li>
-    <li>{{t "delete_account.you_ll_lose"}} {{.User.Balance}} {{template "coin"}}, {{.Counts.Saved}} {{t "delete_account.bookmarks"}} {{.Counts.Following}} {{t "delete_account.community_subscriptions_and"}} {{.Counts.SubscribedStories}} {{t "delete_account.post_subscriptions"}}{{if .User.Held}} {{t "delete_account.your_open_proposals_will_be_cancelled"}}{{end}}</li>
+    <li>{{t "delete_account.you_ll_lose"}} <span data-available>{{.User.Balance}}</span> {{template "coin"}}, {{.Counts.Saved}} {{t "delete_account.bookmarks"}} {{.Counts.Following}} {{t "delete_account.community_subscriptions_and"}} {{.Counts.SubscribedStories}} {{t "delete_account.post_subscriptions"}}<span data-holds{{if not .User.Held}} hidden{{end}}> {{t "delete_account.your_open_proposals_will_be_cancelled"}}</span></li>
     <li>{{t "delete_account.you_ll_be_signed_out_on"}}</li>
   </ul>
   <p>{{t "delete_account.anonymous_stories_and_comments_remain_because"}} <a href="/privacy#deletion">{{t "delete_account.what_happens_to_backups"}}</a>.</p>

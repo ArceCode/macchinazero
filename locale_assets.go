@@ -14,10 +14,18 @@ var localizedModule = regexp.MustCompile(`'\./(writer|pixel|miniere-chat)\.js\?v
 
 func (l locale) scripts() (map[string][]byte, error) {
 	scripts := make(map[string][]byte)
+	balance, err := files.ReadFile("web/balance.js")
+	if err != nil {
+		return nil, err
+	}
 	for _, name := range []string{"app.js", "controls.js", "story.js", "avatar.js", "pixel.js", "preview.js", "writer.js", "miniere.js", "miniere-chat.js"} {
 		src, err := files.ReadFile("web/" + name)
 		if err != nil {
 			return nil, err
+		}
+		// Include the shared helper without adding a request.
+		if name == "controls.js" || name == "miniere.js" {
+			src = append(src, balance...)
 		}
 		var mismatch error
 		src = scriptMessage.ReplaceAllFunc(src, func(match []byte) []byte {

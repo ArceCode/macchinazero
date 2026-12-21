@@ -115,6 +115,9 @@ func TestFirstMinedCredit(t *testing.T) {
 		w := httptest.NewRecorder()
 		q.Now, q.w = now+elapsed, w
 		must(t, q.post("/reading", nil))
+		if got := w.Header().Get("X-Streetcred"); got != "0:0:0" {
+			t.Fatalf("reading check balance = %q", got)
+		}
 		if elapsed == 600 {
 			must(t, json.Unmarshal(w.Body.Bytes(), &mining))
 		} else if w.Code != http.StatusNoContent {
@@ -143,7 +146,7 @@ func TestFirstMinedCredit(t *testing.T) {
 	w = httptest.NewRecorder()
 	q.w = w
 	must(t, q.post("/visit", form))
-	if w.Body.String() != "5" || w.Header().Get("X-Streetcred-Earned") != "5" {
+	if w.Body.String() != "5" || w.Header().Get("X-Streetcred-Earned") != "5" || w.Header().Get("X-Streetcred") != "5:1:0" {
 		t.Fatal("expected a balance of 5 and a confirmed award of 5")
 	}
 	refused(t, q.post("/visit", form))
@@ -892,6 +895,67 @@ ctx.navigator.standalone=true;change();assert.equal(refresh.hidden,false);
 	}
 }
 
+func TestBalanceAcrossTabs(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("no JavaScript runtime")
+	}
+	const test = `
+const assert = require("node:assert/strict");
+const source = require("node:fs").readFileSync("web/balance.js","utf8");
+const channels = new Set();
+let messages = 0;
+class Channel {
+  constructor(name){ this.name = name; channels.add(this); }
+  postMessage(data) {
+    messages++;
+    for (const other of channels) {
+      if (other !== this && other.name === this.name) other.onmessage({data});
+    }
+  }
+  close(){ channels.delete(this); }
+}
+function tab(account, balance, tx, blocked=false) {
+  const counter = {textContent:String(balance),dataset:{account,tx,held:0}};
+  const window = {addEventListener(type, fn){this[type]=fn}};
+  const track = require("node:vm").runInNewContext(source+"\ntrackBalance",
+    {window, BroadcastChannel:blocked ? undefined : Channel});
+  let changes = 0;
+  const update = track(counter,()=>changes++);
+  return {
+    receive(value){update(...value.split(':').map(Number))},
+    state(){return [+counter.textContent, +counter.dataset.held, changes]},
+    window
+  };
+}
+const a = tab(1,12,4), b = tab(1,12,4), other = tab(2,20,1);
+messages = 0;
+a.receive("10:5:0");
+assert.deepEqual(b.state(),[10,0,1]);
+assert.deepEqual(other.state(),[20,0,0]);
+b.receive("12:4:0"); // A delayed reply cannot roll the balance back.
+b.receive("10:5:0");
+assert.equal(messages,1);
+assert.deepEqual(a.state(),[10,0,1]);
+const slow = tab(1,12,4);
+assert.deepEqual(slow.state(),[10,0,1]);
+b.window.pagehide();
+const fresh = tab(1,2,6); // A full navigation after posting.
+assert.deepEqual(a.state(),[2,0,2]);
+assert.deepEqual(b.state(),[10,0,1]);
+b.window.pageshow({persisted:true});
+assert.deepEqual(b.state(),[2,0,2]);
+fresh.receive("2:7:8");
+assert.deepEqual(b.state(),[2,8,3]);
+const blocked = tab(1,2,7,true);
+blocked.receive("7:8:0");
+assert.deepEqual(blocked.state(),[7,0,1]);
+assert.deepEqual(b.state(),[2,8,3]);
+`
+	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+}
+
 func TestNativeCommentTyping(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("no JavaScript runtime")
@@ -899,7 +963,7 @@ func TestNativeCommentTyping(t *testing.T) {
 	// Include the reading timer. Neither it nor the reaction menu should
 	// run JavaScript for each character typed anywhere in a thread.
 	const test = `
-const elements = {"#visit": {dataset:{limit:"100"}}, "[data-balance]": {textContent:"100"}};
+const elements = {"#visit": {dataset:{limit:"100"}}, "[data-balance]": {textContent:"100",dataset:{held:"0",tx:"1",account:"1"}}};
 const document = {
   querySelector: s => elements[s] || null,
   querySelectorAll: () => [],
@@ -908,7 +972,7 @@ const document = {
       throw Error("document-wide " + type + " handler");
   }
 };
-require("node:vm").runInNewContext(["controls","app"].map(name => require("node:fs").readFileSync("web/"+name+".js", "utf8")).join("\n"),
+require("node:vm").runInNewContext(["balance","controls","app"].map(name => require("node:fs").readFileSync("web/"+name+".js", "utf8")).join("\n"),
   {document, window:document, setInterval(){}});
 `
 	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {

@@ -123,7 +123,7 @@
         {{else if .UnreadReplies}}{{$inbox = t "layout.unread_many" .UnreadReplies}}{{end}}
         <a id="inbox" href="/replies" data-csrf="{{.CSRF}}" {{if .UnreadReplies}}class="unread"{{end}} title="{{$inbox}}" aria-label="{{$inbox}}">{{icon "mail"}}</a>
         <a class="login" href="/account">{{avatar .User.Name .User.Avatar}} <span>{{.User.Name}}</span>
-          <b class="balance" aria-live="polite" aria-atomic="true"><span data-balance>{{.User.Balance}}</span> {{template "coin"}}</b>
+          <b class="balance" aria-live="polite" aria-atomic="true"><span data-account="{{.User.Serial}}" data-tx="{{.User.BalanceSeq}}" data-held="{{.User.Held}}" data-balance>{{.User.Balance}}</span> {{template "coin"}}</b>
         </a>
       {{else}}
         <a class="login" href="/login">{{t "layout.log_in"}}</a>
@@ -208,7 +208,7 @@
   {{else if eq .View "delete-account"}}{{template "delete-account" .}}
   {{else if eq .View "deleted"}}{{template "deleted" .}}
   {{else if eq .View "streetcred"}}
-    <p><a href="/account">{{t "layout.account"}}</a> {{t "layout.available"}} <strong>{{.User.Balance}} {{template "coin"}}</strong>{{if .User.Held}} · {{.User.Held}} {{t "layout.held"}}{{end}}</p>
+    <p><a href="/account">{{t "layout.account"}}</a> {{t "layout.available"}} <strong><span data-available>{{.User.Balance}}</span> {{template "coin"}}</strong><span data-holds{{if not .User.Held}} hidden{{end}}> · <span>{{.User.Held}}</span> {{t "layout.held"}}</span></p>
     <p>{{t "layout.only_you_can_see_your_last"}}</p>
     {{template "transactions" .}}
     {{template "pager" .}}
@@ -254,7 +254,7 @@
 </div>
 {{if and .User (eq .View "feed" "thread" "review")}}
 <output id="mining-status" aria-atomic="true"></output>
-<form hidden id="visit" data-limit="100" data-held="{{.User.Held}}" method="post" action="/visit">{{template "csrf" .}}<input type="hidden" name="ticket"><input type="hidden" name="proof"></form>
+<form hidden id="visit" data-limit="100" method="post" action="/visit">{{template "csrf" .}}<input type="hidden" name="ticket"><input type="hidden" name="proof"></form>
 {{end}}
 {{end}}
 </body></html>{{end}}

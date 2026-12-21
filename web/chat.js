@@ -581,8 +581,6 @@ function updateLabels() {
 function apply(page,op) {
   offset=page.Now-Date.now();
   access(page.PassUntil||0);
-  const balance=document.querySelector('[data-balance]');
-  if (page.Balance!=null && balance.textContent!==String(page.Balance)) balance.textContent=page.Balance;
   $('active').textContent=page.Active+' active';
   if (page.Reset) {
     for (const row of rows.values()) if (!row.news) remove(row);
@@ -662,6 +660,7 @@ async function request(fields) {
     const message=await res.text();
     throw new Error(message.length<240 ? message.trim() : 'Chat unavailable. Reload to reconnect.');
   }
+  window.showBalance?.(res);
   if (fields.op==='read' && !saving && !actions.length && !selected && !draft.value && atEnd()) {
     window.refreshIfChanged?.(res);
   }
