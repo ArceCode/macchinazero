@@ -2202,5 +2202,8 @@
   "profile.deleted_notice": "The account for %s was deleted. No deletion date was recorded.",
   "profile.deleted_audience": "Only Home admins and founders see this notice. Everyone else sees “Page not found.”",
   "about.first_after_wait": "for your first reward. It starts when you return to reading. Your reading time counts during the wait, and the clock keeps running if you leave.",
-  "role_confirm.nominate_button": "Nominate %s"
+  "role_confirm.nominate_button": "Nominate %s",
+  "story_form.incoming": "Check the title and link before posting. You can edit both.",
+  "story_form.invalid_share": "No valid link was shared. Paste an HTTP or HTTPS link below.",
+  "privacy.incoming": "If you share a link to Macchina Zero from another app, your device sends this site the link, title and any accompanying text in the page address. Only the title and link are used to fill in the form. You decide whether to publish."
 }

@@ -2202,5 +2202,8 @@
   "profile.deleted_notice": "L’account di %s è stato eliminato. La data di eliminazione non è stata registrata.",
   "profile.deleted_audience": "Solo gli admin e i fondatori della Home vedono questo avviso. Tutti gli altri vedono «Pagina non trovata».",
   "about.first_after_wait": "per la prima ricompensa. L’attesa inizia quando torni a leggere. Il tempo di lettura si accumula durante l’attesa e il conto alla rovescia continua anche se esci.",
-  "role_confirm.nominate_button": "Candida %s"
+  "role_confirm.nominate_button": "Candida %s",
+  "story_form.incoming": "Controlla il titolo e il link prima di pubblicare. Puoi modificarli entrambi.",
+  "story_form.invalid_share": "Il link condiviso non è valido. Incolla qui sotto un link HTTP o HTTPS.",
+  "privacy.incoming": "Se condividi un link con Macchina Zero da un’altra app, il dispositivo invia al sito il link, il titolo e l’eventuale testo di accompagnamento nell’indirizzo della pagina. Solo il titolo e il link vengono usati per compilare il modulo. Decidi tu se pubblicare."
 }

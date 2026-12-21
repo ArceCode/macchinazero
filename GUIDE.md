@@ -83,6 +83,12 @@ Submit shortcuts on supporting platforms. The browser controls the launch
 screen. In the installed app, **Refresh app** in the footer reloads the
 current page without signing you out. It asks before discarding a draft.
 
+On platforms that support incoming web shares, choose Macchina Zero in
+the system share sheet. A read-only GET to `/share` fills the Home submission
+form with a link and optional title. The shared text may contain the URL.
+It never becomes the story body. Review the fields and submit explicitly.
+The app does not fetch the link or replace a stored draft.
+
 After an online visit, supported browsers install `/sw.js`. It includes
 the offline page and its artwork. When a page navigation fails to reach
 the server, Retry reloads the original URL, including filters and comment
