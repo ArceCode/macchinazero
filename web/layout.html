@@ -1,10 +1,13 @@
+{{define "theme-head"}}<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e7e6f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14151d" media="(prefers-color-scheme: dark)">
+<script>{{themeInit}}</script>{{end}}
+
 {{define "layout"}}<!doctype html>
 <html lang="{{lang}}"{{if .Refreshable}} data-release="{{webRelease}}"{{end}}>
 <head>
 <meta charset="utf-8">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#e7e6f0">
-<script>{{themeInit}}</script>
+{{template "theme-head"}}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover{{if eq .View "chat"}}, interactive-widget=resizes-content{{end}}">
 <title>{{.Title}} · Macchina Zero</title>
 {{with .Metadata}}
