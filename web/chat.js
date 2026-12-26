@@ -139,16 +139,28 @@ function timeStr(t, seconds=false) {
 function atEnd() { return log.scrollHeight-log.scrollTop-log.clientHeight<24; }
 function follow() { log.scrollTop=log.scrollHeight; $('bottom').hidden=true; }
 
-// A keyboard or zoom can shrink the visible area without resizing 100dvh.
+// iOS can pan to the focused input independently of resizing the viewport.
 const viewport = window.visualViewport;
+function placeRoom() {
+  const style = document.body.style;
+  // Safari reports the page scroll before updating offsetTop.
+  style.top = Math.max(window.scrollY,viewport.offsetTop)+'px';
+  style.left = viewport.offsetLeft+'px';
+}
 function fitRoom() {
   if (!viewport?.height || !viewport.width) return;
   const style = document.body.style;
+  document.body.classList.toggle('short-room',viewport.height<220);
   style.setProperty('--room-height',viewport.height+'px');
   style.maxWidth = viewport.width+'px';
+  placeRoom();
   if (!selected && $('bottom').hidden) follow();
 }
-viewport?.addEventListener('resize',fitRoom);
+if (viewport) {
+  viewport.addEventListener('resize',fitRoom);
+  viewport.addEventListener('scroll',placeRoom);
+  window.addEventListener('scroll',placeRoom);
+}
 window.addEventListener('pageshow',fitRoom);
 fitRoom();
 
