@@ -119,6 +119,14 @@ func TestHomeChatPass(t *testing.T) {
 	if v := roomRequest(t, a, "op", "join", "cost", "1"); v.PassUntil <= v.Now || *v.Balance != 0 {
 		t.Fatal(v)
 	}
+	// The receipt sent to other tabs must describe the charge, even if
+	// the session was read before it was made.
+	snapshot, err := s.lookup("alice")
+	must(t, err)
+	want := "0:" + num(snapshot.BalanceSeq) + ":" + num(snapshot.Held)
+	if got := a.w.Header().Get("X-Streetcred"); got != want {
+		t.Errorf("pass receipt = %q, want %q", got, want)
+	}
 	roomRequest(t, a, "op", "send", "text", "still here")
 	balance(t, s, "alice", 0)
 }

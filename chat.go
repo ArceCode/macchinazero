@@ -438,18 +438,19 @@ func (q *request) chatSync(f url.Values) error {
 	// A paid action can race a vote or mining in another tab. Pair the
 	// current amount with its transaction number, never the pre-charge one.
 	if balance != nil {
-		u := q.User
-		values, err := redis.Values(q.do("HMGET", q.prefix+"u:"+u.Name, "balance", "tx", "held"))
+		var snapshot account
+		values, err := redis.Values(q.do("HMGET", q.prefix+"u:"+q.User.Name, "balance", "tx", "held"))
 		if err != nil {
 			return err
 		}
-		if _, err := redis.Scan(values, &u.Balance, &u.BalanceSeq, &u.Held); err != nil {
+		if _, err := redis.Scan(values, &snapshot.Balance, &snapshot.BalanceSeq, &snapshot.Held); err != nil {
 			return err
 		}
-	}
-	if balance != nil || op == "read" {
+		page.Balance = &snapshot.Balance
+		q.balanceHeader(&snapshot)
+	} else if op == "read" {
 		page.Balance = &q.User.Balance
-		q.balanceHeader()
+		q.balanceHeader(q.User)
 	}
 	if v := page.Ballot; v != nil {
 		start = v.start

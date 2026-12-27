@@ -86,8 +86,7 @@ func (s *store) lookup(name string) (*account, error) {
 
 // The ledger sequence orders snapshots even when concurrent replies arrive
 // in reverse order. Include holds because they count towards the mining cap.
-func (q *request) balanceHeader() {
-	u := q.User
+func (q *request) balanceHeader(u *account) {
 	q.w.Header().Set("X-Streetcred", num(u.Balance)+":"+num(u.BalanceSeq)+":"+num(u.Held))
 }
 
@@ -276,7 +275,7 @@ func (q *request) post(path string, f url.Values) error {
 		if err != nil {
 			return err
 		}
-		q.balanceHeader()
+		q.balanceHeader(q.User)
 		if state != "ready" {
 			q.w.WriteHeader(http.StatusNoContent)
 			return nil
@@ -293,7 +292,7 @@ func (q *request) post(path string, f url.Values) error {
 			return err
 		}
 		earned := q.User.applyReceipt(result)
-		q.balanceHeader()
+		q.balanceHeader(q.User)
 		q.w.Header().Set("X-Streetcred-Earned", earned)
 		q.w.Header().Set("Content-Type", "text/plain")
 		// Already open tabs expect just the new balance in the response body.
@@ -733,7 +732,7 @@ func (q *request) vote(f url.Values) error {
 			return err
 		}
 		p := &page{request: q, Return: localPath(f.Get("next")), Message: result}
-		q.balanceHeader()
+		q.balanceHeader(q.User)
 		q.w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		return q.templates().ExecuteTemplate(q.w, "vote-result", row{p, it})
 	}
