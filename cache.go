@@ -17,7 +17,10 @@ const (
 
 // A path has at most one resident copy. The revisions belong to the start
 // of the read, even if another worker edits the page while we render it.
-type revision struct{ global, local int64 }
+type revision struct {
+	global, local int64
+	language      string
+}
 
 type cacheRead struct {
 	path string
@@ -87,9 +90,12 @@ func (q *request) checkAccess(index string) error {
 	if err := c.Send("EXISTS", key); err != nil {
 		return err
 	}
-	// Read the language and global revision atomically. An older response
-	// must never be published under a newer language's cache revision.
-	if err := c.Send("MGET", q.prefix+"language", q.prefix+"revision"); err != nil {
+	// Read the revision first. Even if a language switch races these
+	// pipelined reads, cache hits require both the revision and language.
+	if err := c.Send("GET", q.prefix+"revision"); err != nil {
+		return err
+	}
+	if err := c.Send("GET", q.prefix+"language"); err != nil {
 		return err
 	}
 	if index != "" {
@@ -106,18 +112,14 @@ func (q *request) checkAccess(index string) error {
 		return err
 	}
 	var blocked bool
-	var site []any
-	if _, err = redis.Scan(values, &blocked, &site); err != nil {
+	rest, err := redis.Scan(values, &blocked, &q.public.rev.global, &q.public.rev.language)
+	if err != nil {
 		return err
 	}
-	var code string
-	if _, err = redis.Scan(site, &code, &q.public.rev.global); err != nil {
-		return err
-	}
-	q.lang = locale(code)
+	q.lang = locale(q.public.rev.language)
 	q.w.Header().Set("Content-Language", q.lang.code())
 	if index != "" {
-		if _, err = redis.Scan(values[2:], &q.public.rev.local); err != nil {
+		if _, err = redis.Scan(rest, &q.public.rev.local); err != nil {
 			return err
 		}
 		q.public.path = q.r.URL.Path
