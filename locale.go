@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"strconv"
 	"strings"
 	"sync"
+	"text/template/parse"
 	"time"
 
 	"github.com/gomodule/redigo/redis"
@@ -176,6 +178,11 @@ func buildResources(l locale) (*siteResources, error) {
 	if err != nil {
 		return nil, err
 	}
+	for _, t := range pages.Templates() {
+		if t.Tree != nil {
+			bindLabels(t.Tree.Root, l)
+		}
+	}
 	worker, err := serviceWorker(pages, l)
 	if err != nil {
 		return nil, err
@@ -203,20 +210,33 @@ func (a *app) resources(l locale) *siteResources {
 
 func (q *request) templates() *template.Template { return q.resources(q.lang).pages }
 
+var itMonths = [...]string{"", "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"}
+
+func appendItalianDay(dst []byte, at time.Time) []byte {
+	y, m, d := at.Date()
+	dst = strconv.AppendInt(dst, int64(d), 10)
+	dst = append(dst, ' ')
+	dst = append(dst, itMonths[m]...)
+	dst = append(dst, ' ')
+	return strconv.AppendInt(dst, int64(y), 10)
+}
+
 func (l locale) day(t int64) string {
-	d := time.Unix(t, 0).UTC()
+	at := time.Unix(t, 0).UTC()
 	if l != italian {
-		return d.Format("2 Jan 2006")
+		return at.Format("2 Jan 2006")
 	}
-	months := [...]string{"", "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"}
-	return fmt.Sprintf("%d %s %d", d.Day(), months[d.Month()], d.Year())
+	var buf [32]byte
+	return string(appendItalianDay(buf[:0], at))
 }
 
 func (l locale) dateTime(t int64) string {
 	if l != italian {
 		return dateTime(t)
 	}
-	return l.day(t) + time.Unix(t, 0).UTC().Format(", 15:04 UTC")
+	var buf [48]byte
+	at := time.Unix(t, 0).UTC()
+	return string(at.AppendFormat(appendItalianDay(buf[:0], at), ", 15:04 UTC"))
 }
 
 func (l locale) age(now, t int64) string {
@@ -246,4 +266,45 @@ func (l locale) storyTitle(it *item) string {
 		return l.text("title.deleted_story")
 	}
 	return it.Title
+}
+
+// Resolve only direct calls with one literal argument. The result remains a
+// string in the syntax tree, so html/template still provides context escaping.
+func bindLabels(list *parse.ListNode, l locale) {
+	if list == nil {
+		return
+	}
+	for _, n := range list.Nodes {
+		switch v := n.(type) {
+		case *parse.IfNode:
+			bindLabels(v.List, l)
+			bindLabels(v.ElseList, l)
+		case *parse.RangeNode:
+			bindLabels(v.List, l)
+			bindLabels(v.ElseList, l)
+		case *parse.WithNode:
+			bindLabels(v.List, l)
+			bindLabels(v.ElseList, l)
+		case *parse.ActionNode:
+			if len(v.Pipe.Cmds) != 1 {
+				continue
+			}
+			cmd := v.Pipe.Cmds[0]
+			if len(cmd.Args) != 2 {
+				continue
+			}
+			f, ok := cmd.Args[0].(*parse.IdentifierNode)
+			if !ok || f.Ident != "t" {
+				continue
+			}
+			key, ok := cmd.Args[1].(*parse.StringNode)
+			if !ok {
+				continue
+			}
+			val := l.text(key.Text)
+			literal := *key
+			literal.Text, literal.Quoted = val, strconv.Quote(val)
+			cmd.Args = []parse.Node{&literal}
+		}
+	}
 }
