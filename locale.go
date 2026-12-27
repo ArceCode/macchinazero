@@ -101,6 +101,9 @@ var italianProblems = func() map[string]string {
 		case "error.mine_cost", "error.mine_cancelled":
 			message = fmt.Sprintf(message, minePrice)
 			translation = fmt.Sprintf(translation, minePrice)
+		case "error.home_chat_funds":
+			message = fmt.Sprintf(message, chatPassCost)
+			translation = fmt.Sprintf(translation, chatPassCost)
 		case "error.you_follow":
 			message = fmt.Sprintf(message, storySubscriptionLimit)
 			translation = fmt.Sprintf(translation, storySubscriptionLimit)

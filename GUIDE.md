@@ -197,7 +197,7 @@ Unicode character can require twelve bytes on the wire. The server accepts
 four large or chunked form requests at once, with eight waiting slots.
 The normal 4,000-character comment limit also applies to comment edits.
 
-For a restricted Redis user, allow `HMGET` and `ZMSCORE` on the primary
+For a restricted Redis user, allow `MGET`, `HMGET` and `ZMSCORE` on the primary
 before upgrading. Hash-backed body shards also need `HMGET`. The app uses
 these read commands to fetch profiles, reader state and comment bodies in
 batches of up to 256 replies. The stored data format is unchanged.

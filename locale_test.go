@@ -386,3 +386,32 @@ func TestItalianTelegramFeedback(t *testing.T) {
 		}
 	}
 }
+
+func TestItalianHomeChat(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	must(t, s.initLanguage(italian))
+	q := authorRequest(t, s, "alice", now)
+	q.room = &chatRoom{pool: testStore(t).primary}
+	must(t, q.login("alice", key))
+	cookie := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	for path, want := range map[string]string{
+		"/chat":                            "Partecipa per 1",
+		"/about":                           "Puoi scorrere gli ultimi 1.000 messaggi",
+		"/privacy":                         "gli ultimi 1.000 messaggi",
+		"/static/chat.js?lang=it":          "Messaggio rimosso",
+		"/static/chat-ban.js?lang=it":      "Proponi sospensione",
+		"/static/chat-mentions.js?lang=it": "Vai alla riga",
+	} {
+		body := getPage(t, q.app, path, 200, cookie).Body.String()
+		if !strings.Contains(body, want) || strings.Contains(body, "%!") {
+			t.Errorf("%s: check Italian text %q", path, want)
+		}
+		if path == "/chat" {
+			for _, name := range []string{"chat", "chat-mentions", "chat-ban"} {
+				if !strings.Contains(body, name+".js?v="+webRelease+"&amp;lang=it") {
+					t.Errorf("missing localized %s", name)
+				}
+			}
+		}
+	}
+}

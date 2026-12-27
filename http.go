@@ -313,12 +313,12 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		q.public.path = ""
 		q.Work = nil
-		p.message = q.lang.problem(p.message)
+		message := q.lang.problem(p.message)
 		if q.postRequest() || r.URL.Path == "/chat/sync" {
-			http.Error(w, p.message, p.code)
+			http.Error(w, message, p.code)
 			return
 		}
-		q.render(p.code, &page{request: q, Title: q.lang.problem(http.StatusText(p.code)), View: "error", Message: p.message})
+		q.render(p.code, &page{request: q, Title: q.lang.problem(http.StatusText(p.code)), View: "error", Message: message})
 	}
 }
 

@@ -444,7 +444,7 @@ if (refreshApp) {
   showRefresh();
   standalone.addEventListener?.('change',showRefresh);
   refreshApp.onclick = () => {
-    if (!hasFormChanges() || confirm('Refresh app and discard unsaved changes?')) location.reload();
+    if (!hasFormChanges() || confirm(/*t:refresh_confirm*/'Refresh app and discard unsaved changes?')) location.reload();
   };
 }
 
@@ -483,7 +483,7 @@ if(arcade&&'IntersectionObserver' in window){
       if(chat&&res.ok){
         const active=res.headers.get('X-Chat-Active')==='1';
         chat.classList.toggle('active',active);
-        chat.title=active?'Home chat · active':'Home chat';
+        chat.title=active?/*t:chat_active*/'Home chat · active':/*t:chat_link*/'Home chat';
         chat.setAttribute('aria-label',chat.title);
       }
       const open=res.ok&&(await res.json()).some(Boolean);

@@ -38,9 +38,9 @@
 <link rel="stylesheet" href="/static/site.css?v={{webRelease}}">
 {{if eq .View "chat"}}
 <link rel="stylesheet" href="/static/chat.css?v={{webRelease}}">
-<link rel="modulepreload" href="/static/chat-mentions.js?v={{webRelease}}">
-<link rel="modulepreload" href="/static/chat-ban.js?v={{webRelease}}">
-<script type="module" src="/static/chat.js?v={{webRelease}}"></script>
+<link rel="modulepreload" href="/static/chat-mentions.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}">
+<link rel="modulepreload" href="/static/chat-ban.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}">
+<script type="module" src="/static/chat.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}"></script>
 {{end}}
 {{$earlyControls := or .Followed (eq .View "thread" "feed" "submit")}}
 {{if $earlyControls}}<link rel="preload" href="/static/controls.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" as="script">{{end}}

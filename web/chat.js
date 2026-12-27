@@ -58,7 +58,7 @@ function settingOn(key) {
 function setNews(on) {
   news=on;
   $('ann').setAttribute('aria-checked',on);
-  $('ann').dataset.tip=on?'Hide news from home notices':'Show news from home notices';
+  $('ann').dataset.tip=on?/*t:chat_hide_news*/'Hide news from home notices':/*t:chat_show_news*/'Show news from home notices';
 }
 setNews(settingOn('chat-news'));
 
@@ -67,7 +67,7 @@ const sound=$('mention-sound');
 let audio, live=false;
 function setSound(on) {
   sound.setAttribute('aria-checked',on);
-  sound.dataset.tip=on?'Mute mention sound':'Enable mention sound';
+  sound.dataset.tip=on?/*t:chat_quiet*/'Mute mention sound':/*t:chat_sound*/'Enable mention sound';
 }
 setSound(settingOn('chat-sound'));
 function soundOn() {return sound.getAttribute('aria-checked')==='true';}
@@ -115,7 +115,7 @@ const edge = child(log,'div','edge');
 // keyboard completion and downloads still see only real rows.
 const divider=document.createElement('div');
 divider.className='edge new-messages';
-divider.textContent='New messages';
+divider.textContent=/*t:chat_new*/'New messages';
 let awaySince='', historyHead='0-0';
 function markAway() {
   // Imported messages can predate the first event in the live stream.
@@ -197,16 +197,16 @@ async function openProfile(row) {
   $('profile-link').href='/u/'+encodeURIComponent(row.name);
   const bio=$('profile-bio'), since=$('profile-since');
   bio.hidden=true;
-  since.textContent='Loading profile…';
+  since.textContent=/*t:chat_loading*/'Loading profile…';
   profile.showModal();
   try {
     const data=await request({op:'profile',target:row.name});
     if (!profile.open || profile.dataset.id!==row.id) return;
-    since.textContent='Joined '+data.Joined;
+    since.textContent=/*t:chat_joined*/'Joined '+data.Joined;
     bio.textContent=data.Bio;
     bio.hidden=!data.Bio;
   } catch {
-    if (profile.dataset.id===row.id) since.textContent='Profile unavailable';
+    if (profile.dataset.id===row.id) since.textContent=/*t:chat_missing*/'Profile unavailable';
   }
 }
 $('muted').onclick=()=>{
@@ -227,8 +227,8 @@ function updateMutes(names,avatars) {
     child(li,'b').textContent='@'+name;
     const b=child(li,'button','secondary');
     b.value=name;
-    b.textContent='Unsilence';
-    b.setAttribute('aria-label','Unsilence @'+name);
+    b.textContent=/*t:chat_unmute*/'Unsilence';
+    b.setAttribute('aria-label',/*t:chat_unmute_user*/'Unsilence @'+name);
     b.onclick=()=>enqueue({op:'unmute',target:name});
   }
   $('mute-empty').hidden=muted.size!==0;
@@ -249,7 +249,7 @@ function updateMutes(names,avatars) {
 function permissions(row) {
   const nick=row.el.querySelector('.handle');
   nick.disabled=!participating;
-  if (participating) nick.dataset.hint='Reply to this line';
+  if (participating) nick.dataset.hint=/*t:chat_reply_line*/'Reply to this line';
   else delete nick.dataset.hint;
   for (const b of row.el.querySelectorAll('.counts button')) b.disabled=!participating;
 }
@@ -257,12 +257,12 @@ function access(until) {
   passUntil=until;
   const left=until-Date.now()-offset;
   if (left>0) {
-    const min=Math.ceil(left/60000), label=(min>=60?Math.floor(min/60)+'h ':'')+(min%60?min%60+'m ':'')+'left';
+    const min=Math.ceil(left/60000), label=(min>=60?Math.floor(min/60)+'h ':'')+(min%60?min%60+'m ':'')+/*t:chat_remaining*/'left';
     const clock=$('pass-time');
     if (clock.textContent!==label) {
       clock.textContent=label;
       clock.dateTime=new Date(until).toISOString();
-      clock.dataset.hint='Chat pass ends at '+timeStr(until,true);
+      clock.dataset.hint=/*t:chat_expires*/'Chat pass ends at '+timeStr(until,true);
     }
   }
   if (participating===(left>0)) return;
@@ -284,7 +284,7 @@ function access(until) {
     $('price-confirm').close();
     $('format').setAttribute('aria-expanded','false');
     $('help').hidden=true;
-    $('pass-note').textContent=draft.value?'Pass expired. Your draft is still here.':passInfo;
+    $('pass-note').textContent=draft.value?/*t:chat_expired*/'Pass expired. Your draft is still here.':passInfo;
   }
   for (const row of rows.values()) if (row.name) permissions(row);
 }
@@ -308,8 +308,8 @@ function counts(row,line) {
     icon(btn,kind);
     btn.append(String(n));
     btn.setAttribute('aria-pressed',line.Mine===kind);
-    btn.setAttribute('aria-label',kind+' '+n);
-    btn.dataset.hint=kind;
+    btn.setAttribute('aria-label',picker.dataset[kind]+' '+n);
+    btn.dataset.hint=picker.dataset[kind];
     btn.disabled=!participating;
     btn.onclick=()=>react(row,kind);
   });
@@ -354,36 +354,36 @@ function choose(row,btn) {
   for (const kind of participating?reactions:[]) {
     const b=child(picker,'button');
     icon(b,kind);
-    b.dataset.hint=kind+' · Free';
-    b.setAttribute('aria-label',kind);
+    b.dataset.hint=picker.dataset[kind]+/*t:chat_free*/' · Free';
+    b.setAttribute('aria-label',picker.dataset[kind]);
     b.onclick=()=>react(row,kind);
   }
   if (participating) {
-    pickerAction('reply-action','reply-line','Reply').onclick=()=>{
+    pickerAction('reply-action','reply-line',/*t:chat_reply*/'Reply').onclick=()=>{
       closePicker(true);
       replies.reply(row);
     };
   }
-  pickerAction('copy-action','copy-message','Copy message').onclick=async()=>{
+  pickerAction('copy-action','copy-message',/*t:chat_copy*/'Copy message').onclick=async()=>{
     closePicker(true);
     btn.focus({preventScroll:true});
     try {
       await navigator.clipboard.writeText(row.text);
-      toast('Message copied');
+      toast(/*t:chat_copied*/'Message copied');
     } catch {
-      toast('Couldn’t copy. Select the message and copy it manually.');
+      toast(/*t:chat_copy_failed*/'Couldn’t copy. Select the message and copy it manually.');
     }
   };
   if (row.name!==me) {
-    const b=pickerAction('mute-action','silenced-person','Silence for yourself');
-    b.dataset.hint='Hide messages and mention alerts from @'+row.name;
+    const b=pickerAction('mute-action','silenced-person',/*t:chat_mute*/'Silence for yourself');
+    b.dataset.hint=/*t:chat_hide*/'Hide messages and mention alerts from @'+row.name;
     b.onclick=()=>{
       closePicker(true);
       enqueue({op:'mute',target:row.name});
     };
   }
   if (moderator) {
-    const b=pickerAction('remove','trash','Remove message');
+    const b=pickerAction('remove','trash',/*t:chat_remove*/'Remove message');
     b.setAttribute('aria-haspopup','dialog');
     b.onclick=()=>{
       closePicker();
@@ -429,7 +429,7 @@ const folds=new ResizeObserver(entries=>{
       function show(open) {
         word.classList.toggle('expanded',open);
         b.setAttribute('aria-expanded',open);
-        b.textContent=open?'− Show less':'+ Show more';
+        b.textContent=open?/*t:chat_less*/'− Show less':/*t:chat_more*/'+ Show more';
       }
       show(false);
       b.onclick=()=>{
@@ -484,7 +484,7 @@ function message(line,avatars) {
     if (!known && line.Change) return; // Wait for this page of history.
     const {row,word}=insert(id,ts,{removed:true});
     row.el.classList.add('removed-line');
-    child(word,'span','message').textContent='Message removed';
+    child(word,'span','message').textContent=/*t:chat_removed*/'Message removed';
     timestamp(word,ts);
     return;
   }
@@ -499,9 +499,9 @@ function message(line,avatars) {
   const nick=child(passage,'span','nick');
   const avatar=child(nick,'button','profile-button');
   avatar.innerHTML=avatars[row.name];
-  avatar.setAttribute('aria-label','View profile of @'+row.name);
+  avatar.setAttribute('aria-label',/*t:chat_view_user*/'View profile of @'+row.name);
   avatar.setAttribute('aria-haspopup','dialog');
-  avatar.dataset.hint='View profile';
+  avatar.dataset.hint=/*t:chat_profile*/'View profile';
   avatar.onclick=()=>openProfile(row);
   const handle=child(nick,'button','handle');
   handle.textContent=row.name;
@@ -517,8 +517,8 @@ function message(line,avatars) {
   counts(row,line);
   timestamp(word,row.el.ts);
   const btn=child(child(word,'span','react-anchor'),'button','add');
-  btn.dataset.hint='Message actions';
-  btn.setAttribute('aria-label','Message actions for @'+row.name);
+  btn.dataset.hint=/*t:chat_actions*/'Message actions';
+  btn.setAttribute('aria-label',/*t:chat_user_actions*/'Message actions for @'+row.name);
   btn.setAttribute('aria-controls','picker');
   btn.setAttribute('aria-expanded','false');
   btn.innerHTML='<svg aria-hidden="true"><use href="#message-actions"/></svg>';
@@ -538,13 +538,14 @@ function announcements(stories) {
     const {row,word}=insert(id,s.Time,{news:true,text:s.Title});
     row.el.classList.add('notice-line');
     const nick=child(word,'span','nick');
-    nick.innerHTML='<svg width="16" height="16" aria-hidden="true"><use href="#news"/></svg>From Home';
+    nick.innerHTML='<svg width="16" height="16" aria-hidden="true"><use href="#news"/></svg>';
+    nick.append(/*t:chat_source*/'From Home');
     const link=child(word,'a');
     link.textContent=s.Title;
     link.href=s.URL;
     link.target='_blank';
     link.rel='noopener noreferrer';
-    link.dataset.hint='Open discussion in a new tab';
+    link.dataset.hint=/*t:chat_open*/'Open discussion in a new tab';
     child(link,'span','external').textContent='↗';
     timestamp(word,s.Time);
   }
@@ -575,13 +576,13 @@ function trimHistory(bound) {
 function updateLabels() {
   const floor=Number((older||oldest).split('-')[0]);
   for (const row of rows.values()) if (row.news) row.el.hidden=!news || row.ts<floor;
-  edge.textContent=older ? 'Scroll up for earlier messages' :
-    edge.nextElementSibling ? 'Start of chat history' : 'No messages yet';
+  edge.textContent=older ? /*t:chat_older*/'Scroll up for earlier messages' :
+    edge.nextElementSibling ? /*t:chat_start*/'Start of chat history' : /*t:chat_empty*/'No messages yet';
 }
 function apply(page,op) {
   offset=page.Now-Date.now();
   access(page.PassUntil||0);
-  $('active').textContent=page.Active+' active';
+  $('active').textContent=page.Active+/*t:chat_present*/' active';
   if (page.Reset) {
     for (const row of rows.values()) if (!row.news) remove(row);
     cursor=older=awaySince='';
@@ -622,7 +623,7 @@ async function request(fields) {
   if (!res.ok) {
     if (res.status===402) {
       keep(()=>access(0));
-      throw new Error('Your chat pass expired. Join again to participate.');
+      throw new Error(/*t:chat_renew*/'Your chat pass expired. Join again to participate.');
     }
     if (res.status===401 || res.status===403) {
       stopped=true;
@@ -644,7 +645,7 @@ async function request(fields) {
       for (const id of rows.keys()) replies.forget(id);
       rows.clear();
       log.replaceChildren(edge);
-      $('active').textContent='Disconnected';
+      $('active').textContent=/*t:chat_offline*/'Disconnected';
       $('send').disabled=$('save').disabled=draft.disabled=true;
       const wait=Number(res.headers.get('Retry-After'));
       if (res.status===403 && wait>0 && wait<=3600) {
@@ -658,7 +659,7 @@ async function request(fields) {
       }
     }
     const message=await res.text();
-    throw new Error(message.length<240 ? message.trim() : 'Chat unavailable. Reload to reconnect.');
+    throw new Error(message.length<240 ? message.trim() : /*t:chat_reload*/'Chat unavailable. Reload to reconnect.');
   }
   window.showBalance?.(res);
   if (fields.op==='read' && !saving && !actions.length && !selected && !draft.value && atEnd()) {
@@ -709,7 +710,7 @@ async function sync() {
     }
     if (data.op==='mute' && muted.has(data.target)) {
       const undo=$('mute-list').querySelector('button[value="'+CSS.escape(data.target)+'"]');
-      toast('@'+data.target+' silenced',undo);
+      toast('@'+data.target+/*t:chat_muted*/' silenced',undo);
     }
     if (data.op==='unmute') $('toast').hidden=true;
     if (data.op==='send') {
@@ -732,8 +733,8 @@ async function sync() {
     const lost=data.cost && (e instanceof TypeError || e.name==='TimeoutError' || e.name==='SyntaxError');
     if (!action || lost && data.op==='join') {live=false;$('chat-error').dataset.offline='1';}
     if (!lost) error(e.message);
-    else if (data.op==='join') error('No confirmation received. Checking your chat pass…');
-    else error('No confirmation received. Retry this unchanged draft here within an hour to avoid a second charge.');
+    else if (data.op==='join') error(/*t:chat_check*/'No confirmation received. Checking your chat pass…');
+    else error(/*t:chat_retry*/'No confirmation received. Retry this unchanged draft here within an hour to avoid a second charge.');
     delay=5000;
   } finally {
     if (data.op==='join') $('join').disabled=false;
@@ -765,7 +766,7 @@ function resize() {
   if ($('send-cost').hidden===paid) {
     $('send-cost').hidden=!paid;
     $('price-hint').hidden=!paid;
-    $('send').setAttribute('aria-label',paid?'Send for 3 streetcred':'Send');
+    $('send').setAttribute('aria-label',paid?/*t:chat_price*/'Send for 3 streetcred':/*t:chat_send*/'Send');
   }
   draft.style.height='auto';
   draft.style.height=Math.min(132,draft.scrollHeight)+'px';

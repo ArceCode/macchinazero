@@ -197,9 +197,9 @@ export function mentions({rows,earlier,muted,clock,resize,load}) {
     } else clearLight();
     trigger=button;
     if (source) excerpt(preview,source);
-    else preview.textContent='Earlier message by '+button.textContent;
+    else preview.textContent=/*t:mention_prior*/'Earlier message by '+button.textContent;
     const go=document.createElement('button');
-    go.textContent='Go to line ↑';
+    go.textContent=/*t:mention_line*/'Go to line ↑';
     go.onclick=()=>jump(button);
     preview.append(go);
     preview.hidden=false;
@@ -273,7 +273,7 @@ export function mentions({rows,earlier,muted,clock,resize,load}) {
           el.dataset.source=source;
           el.dataset.speaker=name;
           el.disabled=muted.has(name);
-          el.setAttribute('aria-label','Go to the message by '+name);
+          el.setAttribute('aria-label',/*t:mention_go*/'Go to the message by '+name);
           el.innerHTML=arrow;
           el.onpointerenter=e=>{if (!el.disabled && e.pointerType==='mouse') show(el);};
           el.onpointerleave=e=>{

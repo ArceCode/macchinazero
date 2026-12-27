@@ -9,10 +9,10 @@ export function banVotes({rows,muted,enqueue,closePicker,replies,clock}) {
   function confirmVote(target,op,id) {
     if (pending || dialog.open) return;
     stage={op,id};
-    $('ban-title').textContent='Ban @'+target+' from Home chat for 1 hour?';
+    $('ban-title').textContent=/*t:vote_ban*/'Ban @'+target+/*t:vote_end*/' from Home chat for 1 hour?';
     $('ban-rule').textContent=op==='request-ban'
-      ?'This starts a two-minute vote. A majority of active pass holders must agree, with at least two votes. Your vote counts immediately.'
-      :'This affects Home chat only. Your vote counts immediately.';
+      ?/*t:vote_intro*/'This starts a two-minute vote. A majority of active pass holders must agree, with at least two votes. Your vote counts immediately.'
+      :/*t:vote_scope*/'This affects Home chat only. Your vote counts immediately.';
     dialog.showModal();
   }
   $('ban-cancel').onclick=()=>dialog.close();
@@ -25,10 +25,10 @@ export function banVotes({rows,muted,enqueue,closePicker,replies,clock}) {
   };
   function addAction(pickerAction,row) {
     if (row.name===me || current || pending) return;
-    const b=pickerAction('ban-action','hammer','Propose Ban');
+    const b=pickerAction('ban-action','hammer',/*t:vote_propose*/'Propose Ban');
     b.setAttribute('aria-haspopup','dialog');
-    b.setAttribute('aria-label','Propose Ban for @'+row.name);
-    b.dataset.hint='Propose a one-hour Home chat ban for @'+row.name;
+    b.setAttribute('aria-label',/*t:vote_target*/'Propose Ban for @'+row.name);
+    b.dataset.hint=/*t:vote_help*/'Propose a one-hour Home chat ban for @'+row.name;
     b.onclick=()=>{
       if (!current && rows.has(row.id)) confirmVote(row.name,'request-ban',row.id);
       closePicker();
@@ -56,8 +56,8 @@ export function banVotes({rows,muted,enqueue,closePicker,replies,clock}) {
         : !v || v.ID!==stage.id || v.Passed || v.Voted || v.Late)) dialog.close();
     if (!v) {if (current) reset();return;}
     if (current?.ID!==v.ID || current.Passed!==v.Passed) {
-      title.textContent=v.Passed ? '@'+v.Target+' was banned from Home chat for 1 hour.'
-        : 'Ban @'+v.Target+' from chat for 1 hour?';
+      title.textContent=v.Passed ? '@'+v.Target+/*t:vote_banned*/' was banned from Home chat for 1 hour.'
+        : /*t:vote_ban*/'Ban @'+v.Target+/*t:vote_duration*/' from chat for 1 hour?';
     }
     if (!current) $('picker').querySelector('.ban-action')?.remove();
     current=v;
@@ -67,8 +67,8 @@ export function banVotes({rows,muted,enqueue,closePicker,replies,clock}) {
       (!rows.has(v.Source) && (!older || Number(older.split('-')[0])<Number(v.Source.split('-')[0])));
     if (v.Passed) return;
     source.dataset.source=v.Source;
-    $('ballot-count').textContent=v.Yes+' / '+v.Need+' votes';
-    const note=v.Target===me?'You can’t vote on this':v.Voted?'You voted':!participating?'Read only':v.Late?'For members present at the start':'';
+    $('ballot-count').textContent=v.Yes+' / '+v.Need+/*t:vote_count*/' votes';
+    const note=v.Target===me?/*t:vote_block*/'You can’t vote on this':v.Voted?/*t:vote_voted*/'You voted':!participating?/*t:vote_read*/'Read only':v.Late?/*t:vote_late*/'For members present at the start':'';
     status.textContent=note;
     status.hidden=!note;
     vote.hidden=!!note;

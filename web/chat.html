@@ -17,44 +17,44 @@
 </svg>
 <section id="chat" data-csrf="{{.CSRF}}"{{if .User.HomeModerator}} data-moderator{{end}}>
 <div class="room-top">
-<div class="room-title"><a class="back" href="/" aria-label="Back to Home"><svg><use href="#arrow"/></svg></a>
-<h1 aria-label="Home chat"><svg viewBox="0 0 38 7" width="76" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="var(--hash)" d="M2 0h1v1h-1zM5 0h1v1h-1zM2 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1z"/><path fill="currentColor" d="M9 0h1v1h-1zM10 0h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1z"/><path fill="currentColor" d="M17 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM20 5h1v1h-1zM21 5h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1z"/><path fill="currentColor" d="M23 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM23 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM29 5h1v1h-1zM30 5h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1z"/><path fill="currentColor" d="M33 2h1v1h-1zM34 2h1v1h-1zM35 2h1v1h-1zM36 2h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM36 3h1v1h-1zM37 3h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM37 4h1v1h-1zM32 5h1v1h-1zM33 5h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM35 6h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1z"/></svg></h1><span class="presence"><i></i><span id="active">Connecting…</span></span>
+<div class="room-title"><a class="back" href="/" aria-label="{{t "chat.home"}}"><svg><use href="#arrow"/></svg></a>
+<h1 aria-label="{{t "layout.home_chat"}}"><svg viewBox="0 0 38 7" width="76" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="var(--hash)" d="M2 0h1v1h-1zM5 0h1v1h-1zM2 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1z"/><path fill="currentColor" d="M9 0h1v1h-1zM10 0h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1z"/><path fill="currentColor" d="M17 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM20 5h1v1h-1zM21 5h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1z"/><path fill="currentColor" d="M23 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM23 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM29 5h1v1h-1zM30 5h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1z"/><path fill="currentColor" d="M33 2h1v1h-1zM34 2h1v1h-1zM35 2h1v1h-1zM36 2h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM36 3h1v1h-1zM37 3h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM37 4h1v1h-1zM32 5h1v1h-1zM33 5h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM35 6h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1z"/></svg></h1><span class="presence"><i></i><span id="active">{{t "chat.connecting"}}</span></span>
 </div>
-<span class="lifetime">Last 1,000 messages</span>
+<span class="lifetime">{{t "chat.recent"}}</span>
 <div class="room-settings">
-<button id="muted" aria-haspopup="dialog" aria-controls="mute-panel"><svg aria-hidden="true"><use href="#silenced-person"/></svg>Silenced Users<span id="mute-count"></span></button>
-<button id="ann" role="switch" aria-checked="true" aria-label="Home news"><svg aria-hidden="true"><use href="#news"/></svg></button>
-<button id="mention-sound" role="switch" aria-checked="true" aria-label="Mention sound"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
-<button id="save" disabled aria-label="Save chat as .txt" data-tip="Save chat as .txt"><svg aria-hidden="true"><use href="#floppy"/></svg></button>
+<button id="muted" aria-haspopup="dialog" aria-controls="mute-panel"><svg aria-hidden="true"><use href="#silenced-person"/></svg>{{t "chat.muted"}}<span id="mute-count"></span></button>
+<button id="ann" role="switch" aria-checked="true" aria-label="{{t "chat.news"}}"><svg aria-hidden="true"><use href="#news"/></svg></button>
+<button id="mention-sound" role="switch" aria-checked="true" aria-label="{{t "chat.bell"}}"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+<button id="save" disabled aria-label="{{t "chat.save"}}" data-tip="{{t "chat.save"}}"><svg aria-hidden="true"><use href="#floppy"/></svg></button>
 </div>
 </div>
-<section id="chat-ballot" hidden aria-label="Home chat vote">
+<section id="chat-ballot" hidden aria-label="{{t "chat.vote"}}">
   <div class="ballot-topic">
     <strong id="ballot-title" role="status"></strong>
-    <button id="ballot-line">View message</button>
+    <button id="ballot-line">{{t "chat.view"}}</button>
   </div>
   <div class="ballot-progress">
-    <span id="ballot-count"></span><time id="ballot-clock" aria-label="Time left"></time>
+    <span id="ballot-count"></span><time id="ballot-clock" aria-label="{{t "chat.left"}}"></time>
     <span id="ballot-status"></span>
-    <button id="ballot-support">Vote for 1 {{template "coin"}}</button>
+    <button id="ballot-support">{{t "chat.support"}} {{template "coin"}}</button>
   </div>
 </section>
 <div class="viewport">
-<div id="log" role="log" aria-label="Conversation" aria-live="polite" tabindex="0"></div>
-<button id="return-line" hidden>↓ Back to reply</button>
-<button id="bottom" hidden>↓ Back to live</button></div>
+<div id="log" role="log" aria-label="{{t "chat.log"}}" aria-live="polite" tabindex="0"></div>
+<button id="return-line" hidden>{{t "chat.reply"}}</button>
+<button id="bottom" hidden>{{t "chat.live"}}</button></div>
 <div class="writing">
-<div id="speakers" role="listbox" aria-label="Recent speakers" hidden></div>
+<div id="speakers" role="listbox" aria-label="{{t "chat.speakers"}}" hidden></div>
 <div id="chat-error" role="status" hidden></div>
 <div id="chat-access" hidden>
-  <div><strong>Read only</strong> <span id="pass-note">Join for 8 hours to write, react and vote.</span></div>
-  <button id="join" aria-label="Join for {{chatPassCost}} streetcred">Join for {{chatPassCost}} {{template "coin"}}</button>
+  <div><strong>{{t "chat.readonly"}}</strong> <span id="pass-note">{{t "chat.pass"}}</span></div>
+  <button id="join" aria-label="{{t "chat.join_price" chatPassCost}}">{{t "chat.join" chatPassCost}} {{template "coin"}}</button>
 </div>
 <div id="composer" hidden>
-<div class="entry"><span id="self">{{avatar .User.Name .User.Avatar}}<span>{{.User.Name}}</span></span><textarea rows="1" maxlength="1600" id="draft" disabled data-included-chars="{{chatIncludedChars}}" aria-autocomplete="list" aria-controls="speakers" placeholder="Message #home…" aria-label="Message Home"></textarea><button type="button" id="send" aria-label="Send"><span>Send</span><b id="send-cost" hidden>3 {{template "coin"}}</b><svg><use href="#arrow"/></svg></button></div>
-<div id="price-hint" role="status" hidden>Long message · 3 streetcred. Up to {{chatIncludedChars}} characters and 3 nonempty lines are included.</div>
-<div class="footnote"><button id="format" aria-expanded="false">Formatting help</button><span class="keys">@ to reply · Enter to send · Shift + Enter for a new line</span><span class="privacy">Anyone here can save a copy.</span><time id="pass-time"></time></div>
-<div id="help" hidden><strong>**bold**</strong> · <em>_italic_</em> · <code>`code`</code> · [label](https://example.com) · &gt; quote · * list · ``` code block</div>
+<div class="entry"><span id="self">{{avatar .User.Name .User.Avatar}}<span>{{.User.Name}}</span></span><textarea rows="1" maxlength="1600" id="draft" disabled data-included-chars="{{chatIncludedChars}}" aria-autocomplete="list" aria-controls="speakers" placeholder="{{t "chat.draft"}}" aria-label="{{t "chat.compose"}}"></textarea><button type="button" id="send" aria-label="{{t "chat.send"}}"><span>{{t "chat.send"}}</span><b id="send-cost" hidden>3 {{template "coin"}}</b><svg><use href="#arrow"/></svg></button></div>
+<div id="price-hint" role="status" hidden>{{t "chat.extra" chatIncludedChars}}</div>
+<div class="footnote"><button id="format" aria-expanded="false">{{t "chat.help"}}</button><span class="keys">{{t "chat.shortcuts"}}</span><span class="privacy">{{t "chat.public"}}</span><time id="pass-time"></time></div>
+<div id="help" hidden><strong>{{t "chat.bold"}}</strong> · <em>{{t "chat.italic"}}</em> · <code>{{t "chat.code"}}</code> {{t "chat.format"}}</div>
 </div>
 </div>
 </section>
@@ -62,45 +62,47 @@
   <div class="profile-heading">
     <div id="profile-avatar"></div>
     <div><h2 id="profile-name"></h2><span id="profile-since"></span></div>
-    <button id="profile-close" aria-label="Close profile" autofocus>×</button>
+    <button id="profile-close" aria-label="{{t "chat.close_profile"}}" autofocus>×</button>
   </div>
   <p id="profile-bio" dir="auto" hidden></p>
-  <a id="profile-link" target="_blank" rel="noopener noreferrer">View full profile ↗</a>
+  <a id="profile-link" target="_blank" rel="noopener noreferrer">{{t "chat.profile"}}</a>
 </dialog>
 <dialog class="panel" id="mute-panel" aria-labelledby="mute-title">
-  <h2 id="mute-title"><svg aria-hidden="true"><use href="#silenced-person"/></svg>Silenced Users<span id="mute-total"></span></h2>
-  <p id="mute-info" hidden>Only you see this list. Silencing hides messages and mention alerts on all your devices.</p>
+  <h2 id="mute-title"><svg aria-hidden="true"><use href="#silenced-person"/></svg>{{t "chat.muted"}}<span id="mute-total"></span></h2>
+  <p id="mute-info" hidden>{{t "chat.mute_info"}}</p>
   <div id="mute-empty">
-    <strong>You haven’t silenced anyone.</strong>
-    <p>Open the three-dot menu beside a message and choose <strong>Silence for yourself</strong>.</p>
+    <strong>{{t "chat.empty"}}</strong>
+    <p>{{t "chat.mute_tip"}} <strong>{{t "chat.mute"}}</strong>.</p>
   </div>
   <ul id="mute-list"></ul>
-  <button id="mute-close" autofocus>Done</button>
+  <button id="mute-close" autofocus>{{t "chat.done"}}</button>
 </dialog>
 <dialog class="panel" id="join-confirm" aria-labelledby="join-title">
-  <h2 id="join-title">Join Home chat for 8 hours?</h2>
-  <p>Pay <strong>{{chatPassCost}} streetcred</strong> to send messages, react and vote. After 8 hours you’ll return to read-only mode. There’s no automatic renewal.</p>
-  <p>Long messages cost 3 extra streetcred and each ban vote costs 1. Anyone in the room can save a copy of the chat.</p>
-  <div class="inline"><button class="secondary" id="join-cancel" autofocus>Keep reading</button><button id="join-yes" value="{{chatPassCost}}" aria-label="Join for {{chatPassCost}} streetcred">Join for {{chatPassCost}} {{template "coin"}}</button></div>
+  <h2 id="join-title">{{t "chat.join_title"}}</h2>
+  <p>{{t "chat.pay"}} <strong>{{chatPassCost}} streetcred</strong> {{t "chat.terms"}}</p>
+  <p>{{t "chat.charges"}}</p>
+  <div class="inline"><button class="secondary" id="join-cancel" autofocus>{{t "chat.read"}}</button><button id="join-yes" value="{{chatPassCost}}" aria-label="{{t "chat.join_price" chatPassCost}}">{{t "chat.join" chatPassCost}} {{template "coin"}}</button></div>
 </dialog>
 <dialog class="panel" id="price-confirm" aria-labelledby="price-title">
-  <h2 id="price-title">Send this message for 3 streetcred?</h2>
-  <p>Messages up to {{chatIncludedChars}} characters and 3 nonempty lines are included.</p>
-  <div class="inline"><button class="secondary" id="price-cancel" autofocus>Keep editing</button><button id="price-yes">Send for 3 {{template "coin"}}</button></div>
+  <h2 id="price-title">{{t "chat.confirm_send"}}</h2>
+  <p>{{t "chat.included" chatIncludedChars}}</p>
+  <div class="inline"><button class="secondary" id="price-cancel" autofocus>{{t "chat.edit"}}</button><button id="price-yes">{{t "chat.send_cost"}} {{template "coin"}}</button></div>
 </dialog>
 <dialog class="panel" id="remove-confirm" aria-labelledby="remove-title" aria-describedby="remove-warning">
-  <h2 id="remove-title">Remove this message from Home chat?</h2>
+  <h2 id="remove-title">{{t "chat.remove_title"}}</h2>
   <p id="remove-preview"></p>
-  <p id="remove-warning">Everyone will see “Message removed” in place of the message, its author and its reactions. You can’t undo this.</p>
-  <div class="inline"><button class="secondary" id="remove-cancel" autofocus>Cancel</button><button class="danger" id="remove-yes">Remove message</button></div>
+  <p id="remove-warning">{{t "chat.removal"}}</p>
+  <div class="inline"><button class="secondary" id="remove-cancel" autofocus>{{t "chat.cancel"}}</button><button class="danger" id="remove-yes">{{t "chat.remove"}}</button></div>
 </dialog>
 <dialog class="panel" id="ban-confirm" aria-labelledby="ban-title">
   <h2 id="ban-title"></h2>
   <p id="ban-rule"></p>
-  <p>Everyone who votes pays <b>1 streetcred</b>, even if the vote fails. You can’t take your vote back.</p>
-  <div class="inline"><button class="secondary" id="ban-cancel" autofocus>Cancel</button><button id="ban-yes">Vote for 1 {{template "coin"}}</button></div>
+  <p>{{t "chat.everyone"}} <b>1 streetcred</b>{{t "chat.vote_cost"}}</p>
+  <div class="inline"><button class="secondary" id="ban-cancel" autofocus>{{t "chat.cancel"}}</button><button id="ban-yes">{{t "chat.support"}} {{template "coin"}}</button></div>
 </dialog>
 <div id="source-preview" hidden></div>
-<div id="picker" hidden role="group" aria-label="Message actions"></div>
+<div id="picker" hidden role="group"
+  data-love="{{t "reaction.love"}}" data-fun="{{t "reaction.fun"}}" data-insightful="{{t "reaction.insightful"}}"
+  data-thanks="{{t "reaction.thanks"}}" data-wtf="{{t "reaction.wtf"}}" data-sad="{{t "reaction.sad"}}" aria-label="{{t "chat.actions"}}"></div>
 <div id="chat-tip" role="tooltip" hidden></div>
 {{end}}

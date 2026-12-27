@@ -132,7 +132,7 @@ func (q *request) chatAccess(rev, op, target string) (*chatUpdate, error) {
 			return nil, err
 		}
 		q.w.Header().Set("Retry-After", num(max(1, (end-time.Now().UnixMilli()+999)/1000)))
-		return nil, &problem{http.StatusForbidden, "Home chat participants voted to ban you from this room until " + time.UnixMilli(end).UTC().Format("15:04:05 UTC") + ". You can still use the rest of the site."}
+		return nil, &problem{http.StatusForbidden, q.lang.text("chat.suspension", time.UnixMilli(end).UTC().Format("15:04:05 UTC"))}
 	}
 	var fields []any
 	rest, err = redis.Scan(rest, &page.PassUntil, &fields)
@@ -287,10 +287,10 @@ func slowChat() error {
 	return &problem{http.StatusTooManyRequests, "Please wait a few seconds and try again."}
 }
 
-func chatPassRequired() error {
+func (q *request) chatPassRequired() error {
 	// Older open tabs can show this plain-text error and retain the draft,
 	// but have no purchase button or automatic version check.
-	return &problem{http.StatusPaymentRequired, "Reading is free. To participate for 8 hours, open /chat in a new tab and join for " + num(chatPassCost) + " streetcred. Then return here to send your draft."}
+	return &problem{http.StatusPaymentRequired, q.lang.text("chat.rejoin", chatPassCost)}
 }
 
 // Load the public summary only when a reader opens an avatar.
@@ -305,7 +305,7 @@ func (q *request) chatProfile(name string) error {
 	q.w.Header().Set("Content-Type", "application/json")
 	q.w.Header().Set("Cache-Control", "no-store")
 	return json.NewEncoder(q.w).Encode(struct{ Joined, Bio string }{
-		Joined: time.Unix(user.Created, 0).UTC().Format("2 Jan 2006"),
+		Joined: q.lang.day(user.Created),
 		Bio:    user.Bio,
 	})
 }
@@ -333,7 +333,7 @@ func (q *request) chatSync(f url.Values) error {
 			return &problem{http.StatusUnauthorized, "Sign in to join Home chat."}
 		}
 		if f.Get("cost") != num(chatPassCost) {
-			return bad("Reload the chat to confirm the current price of " + num(chatPassCost) + " streetcred.")
+			return bad(q.lang.text("chat.confirm_price", chatPassCost))
 		}
 		// Avoid taking payment when the separate chat server is offline.
 		c := q.room.pool.Get()
@@ -420,7 +420,7 @@ func (q *request) chatSync(f url.Values) error {
 		op = "read"
 	}
 	if page.PassUntil == 0 && (op == "send" || op == "react") {
-		return chatPassRequired()
+		return q.chatPassRequired()
 	}
 	var banned string
 	var start any
@@ -471,7 +471,7 @@ func (q *request) chatSync(f url.Values) error {
 	}
 	switch status {
 	case "expired":
-		return chatPassRequired()
+		return q.chatPassRequired()
 	case "gone":
 		return &problem{http.StatusGone, "This message has expired or been removed."}
 	case "slow":

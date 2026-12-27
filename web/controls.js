@@ -474,8 +474,9 @@ async function sendPost(form, button, published) {
   let error = $('#writer-error, .post-error',form);
   if (error) error.hidden = true;
   form.inert = true;
-  let message = editing ? 'Could not confirm the save. Check the story before trying again.' :
-    'Could not confirm publication. Check ' + (comment ? 'the discussion' : 'New') + ' before trying again.';
+  let message = editing ? /*t:uncertain_edit*/'Could not confirm the save. Check the story before trying again.' :
+    comment ? /*t:uncertain_comment*/'Could not confirm publication. Check the discussion before trying again.' :
+    /*t:uncertain_story*/'Could not confirm publication. Check New before trying again.';
   try {
     const result = await fetch(form.action,{method:'POST',body,redirect:'error',
       headers:{'X-Fragment':comment ? 'comment' : 'story'}});
@@ -491,7 +492,7 @@ async function sendPost(form, button, published) {
       delete form.dataset.unsent;
       if (saved && published) {
         try { published(); }
-        catch { alert('Published. Clear site data to remove the draft on this device.'); }
+        catch { alert(/*t:clear_draft*/'Published. Clear site data to remove the draft on this device.'); }
       }
       if (location.pathname + location.search === path.split('#')[0]) {
         // A fragment change alone would leave the new comment out of the DOM.
