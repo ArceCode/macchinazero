@@ -1,8 +1,9 @@
 // Relative imports don't inherit the entry module's release query.
 const version = new URL(import.meta.url).search;
-const [{mentions}, {banVotes}] = await Promise.all([
+const [{mentions}, {banVotes}, {chatImages}] = await Promise.all([
   import('./chat-mentions.js'+version),
-  import('./chat-ban.js'+version)
+  import('./chat-ban.js'+version),
+  import('./chat-images.js'+version)
 ]);
 
 // A single in-flight sync keeps history, reactions and sends in cursor order.
@@ -22,6 +23,12 @@ const replies=mentions({rows,earlier,muted,clock:()=>Date.now()+offset,resize:()
   load:()=>{if (replies.needHistory(older)) schedule(0);}
 });
 const ballot=banVotes({rows,muted,enqueue,closePicker,replies,clock:()=>Date.now()+offset});
+
+const images=chatImages({keep,error,canAttach:()=>participating && !$('send').disabled});
+const imageLabel=/*t:chat_image_marker*/'[image]';
+function transcript(line) {
+  return [line.Text,line.Width && imageLabel].filter(Boolean).join(' ');
+}
 
 // The log and picker both clip overflow, so draw their hints outside them.
 const hint=$('chat-tip');
@@ -240,6 +247,7 @@ function updateMutes(names,avatars) {
   }
   if (selected && muted.has(selected.row.name)) closePicker();
   if (profile.open && muted.has(rows.get(profile.dataset.id)?.name)) profile.close();
+  if (muted.has(rows.get(images.viewer.dataset.id)?.name)) images.viewer.close();
   for (const row of rows.values()) if (row.name) row.el.hidden=muted.has(row.name);
   replies.mutesChanged();
 }
@@ -273,8 +281,8 @@ function access(until) {
   // Leave the unsent text selectable even if the user cannot renew yet.
   draft.readOnly=!participating;
   draft.disabled=false;
-  $('composer').hidden=!participating && !draft.value;
-  $('send').hidden=!participating;
+  $('composer').hidden=!participating && !draft.value && !images.file;
+  $('attach').hidden=$('send').hidden=!participating;
   if (participating) {
     resize();
   } else {
@@ -284,7 +292,7 @@ function access(until) {
     $('price-confirm').close();
     $('format').setAttribute('aria-expanded','false');
     $('help').hidden=true;
-    $('pass-note').textContent=draft.value?/*t:chat_expired*/'Pass expired. Your draft is still here.':passInfo;
+    $('pass-note').textContent=(draft.value || images.file)?/*t:chat_expired*/'Pass expired. Your draft is still here.':passInfo;
   }
   for (const row of rows.values()) if (row.name) permissions(row);
 }
@@ -451,6 +459,7 @@ function remove(row) {
   if (selected?.row===row) closePicker();
   if (removeDialog.dataset.id===row.id) removeDialog.close();
   if (profile.dataset.id===row.id) profile.close();
+  if (images.viewer.dataset.id===row.id) images.viewer.close();
   replies.forget(row.id);
   rows.delete(row.id);
   row.el.remove();
@@ -491,7 +500,7 @@ function message(line,avatars) {
   if (!line.Name) {if (known) remove(known);return;}
   if (known) {counts(known,line);return;}
   if (line.Change) return; // A reaction to history we haven't loaded yet.
-  const {row,word}=insert(id,ts,{name:line.Name,text:line.Text});
+  const {row,word}=insert(id,ts,{name:line.Name,text:transcript(line)});
   row.el.hidden=muted.has(row.name);
   // Only the site's avatar and Markdown renderers supply markup.
   const passage=child(word,'span','passage');
@@ -507,7 +516,8 @@ function message(line,avatars) {
   handle.textContent=row.name;
   handle.onclick=()=>replies.reply(row);
   const msg=child(passage,'span','message');
-  msg.innerHTML=line.HTML;
+  msg.innerHTML=line.HTML || '';
+  if (line.Width) images.show(row,line);
   replies.decorate(row,msg,line.Refs);
   for (const link of msg.querySelectorAll('a')) {
     link.target='_blank';
@@ -616,8 +626,10 @@ function apply(page,op) {
 }
 
 async function request(fields) {
+  const body=fields.image ? new FormData() : new URLSearchParams();
+  for (const [key,val] of Object.entries({csrf:room.dataset.csrf,revision,...fields})) body.append(key,val);
   const res=await fetch('/chat/sync',{
-    method:'POST',body:new URLSearchParams({csrf:room.dataset.csrf,revision,...fields}),
+    method:'POST',body,
     signal:AbortSignal.timeout(10000)
   });
   if (!res.ok) {
@@ -633,6 +645,7 @@ async function request(fields) {
       $('join-confirm').close();
       removeDialog.close();
       profile.close();
+      images.viewer.close();
       $('toast').hidden=true;
       clearDivider();
       closePicker();
@@ -652,7 +665,7 @@ async function request(fields) {
         setTimeout(()=>{
           cursor=older=revision='';
           live=stopped=false;
-          $('send').disabled=false;
+          $('attach').disabled=$('detach').disabled=$('send').disabled=false;
           error('');
           schedule(0);
         },wait*1000);
@@ -662,7 +675,7 @@ async function request(fields) {
     throw new Error(message.length<240 ? message.trim() : /*t:chat_reload*/'Chat unavailable. Reload to reconnect.');
   }
   window.showBalance?.(res);
-  if (fields.op==='read' && !saving && !actions.length && !selected && !draft.value && atEnd()) {
+  if (fields.op==='read' && !saving && !actions.length && !selected && !draft.value && !images.preparing && !images.file && !images.viewer.open && atEnd()) {
     window.refreshIfChanged?.(res);
   }
   return res.json();
@@ -715,6 +728,7 @@ async function sync() {
     if (data.op==='unmute') $('toast').hidden=true;
     if (data.op==='send') {
       receipt=null;
+      if (data.image===images.file) images.clear();
       if (draft.value===data.text) {
         draft.value='';
         replies.reset();
@@ -730,15 +744,16 @@ async function sync() {
     if (!saving && !stopped) $('save').disabled=false;
   } catch (e) {
     if (data.op==='unmute') mutePanel.close();
-    const lost=data.cost && (e instanceof TypeError || e.name==='TimeoutError' || e.name==='SyntaxError');
+    const lost=(data.cost || data.image) && (e instanceof TypeError || e.name==='TimeoutError' || e.name==='SyntaxError');
     if (!action || lost && data.op==='join') {live=false;$('chat-error').dataset.offline='1';}
     if (!lost) error(e.message);
     else if (data.op==='join') error(/*t:chat_check*/'No confirmation received. Checking your chat pass…');
+    else if (!data.cost) error(/*t:chat_image_retry*/'No confirmation received. Retry this same image here to avoid sending it twice.');
     else error(/*t:chat_retry*/'No confirmation received. Retry this unchanged draft here within an hour to avoid a second charge.');
     delay=5000;
   } finally {
     if (data.op==='join') $('join').disabled=false;
-    if (data.op==='send' && !stopped) $('send').disabled=false;
+    if (data.op==='send') $('attach').disabled=$('detach').disabled=$('send').disabled=stopped;
     if (data.op==='support-ban' || data.op==='request-ban') ballot.done();
     busy=false;
     if (actions.length && !stopped) sync();
@@ -777,15 +792,20 @@ $('price-cancel').onclick=()=>price.close();
 $('price-yes').onclick=()=>{price.close();submit(true);};
 function submit(confirmed=false) {
   const text=draft.value;
-  if (!participating || $('send').disabled || !text.trim() || actions.length>=8) return;
+  if (!participating || $('send').disabled || images.preparing || (!text.trim() && !images.file) || actions.length>=8) return;
   const action={op:'send',text,refs:replies.refs()};
   if (longMessage(text)) {
     if (!confirmed) {price.showModal();return;}
-    if (receipt?.text!==text) receipt={text,nonce:crypto.randomUUID().replaceAll('-','')};
     action.cost=3;
+  }
+  if (images.file) action.image=images.file;
+  if (action.image || action.cost) {
+    if (receipt?.text!==text || receipt.image!==action.image) {
+      receipt={text,image:action.image,nonce:crypto.randomUUID().replaceAll('-','')};
+    }
     action.nonce=receipt.nonce;
   }
-  $('send').disabled=true;
+  $('attach').disabled=$('detach').disabled=$('send').disabled=true;
   enqueue(action);
   draft.focus({preventScroll:true});
 }
@@ -805,7 +825,7 @@ async function save() {
     }
     for (;;) {
       for (const l of page.Lines||[]) {
-        if (l.Name && !excluded.has(l.Name)) lines.push({id:l.ID,ts:Number(l.ID.split('-')[0]),prefix:'<'+l.Name+'> ',text:l.Text});
+        if (l.Name && !excluded.has(l.Name)) lines.push({id:l.ID,ts:Number(l.ID.split('-')[0]),prefix:'<'+l.Name+'> ',text:transcript(l)});
       }
       if (!page.More) break;
       page=await request({op:'older',cursor:page.Cursor,revision:page.Revision});

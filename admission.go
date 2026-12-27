@@ -4,6 +4,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -91,11 +92,11 @@ func (b *bucket) count(r *http.Request) (bool, string) {
 		b.pulses++
 		return threshold(b.pulses, 600, "background")
 	}
+	if r.URL.Path == "/chat/sync" && r.Method == "POST" || r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/chat/image/") {
+		b.room++
+		return threshold(b.room, 1800, "home-chat")
+	}
 	if background(r) {
-		if r.URL.Path == "/chat/sync" {
-			b.room++
-			return threshold(b.room, 1800, "home-chat")
-		}
 		if r.URL.Path == "/miniere/chat" {
 			b.chats++
 			return threshold(b.chats, 1800, "game-chat")

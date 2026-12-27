@@ -40,6 +40,7 @@
 <link rel="stylesheet" href="/static/chat.css?v={{webRelease}}">
 <link rel="modulepreload" href="/static/chat-mentions.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}">
 <link rel="modulepreload" href="/static/chat-ban.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}">
+<link rel="modulepreload" href="/static/chat-images.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}">
 <script type="module" src="/static/chat.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}"></script>
 {{end}}
 {{$earlyControls := or .Followed (eq .View "thread" "feed" "submit")}}

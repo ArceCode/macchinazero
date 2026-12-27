@@ -399,6 +399,7 @@ func TestItalianHomeChat(t *testing.T) {
 		"/about":                           "Puoi scorrere gli ultimi 1.000 messaggi",
 		"/privacy":                         "gli ultimi 1.000 messaggi",
 		"/static/chat.js?lang=it":          "Messaggio rimosso",
+		"/static/chat-images.js?lang=it":   "Ingrandisci",
 		"/static/chat-ban.js?lang=it":      "Proponi sospensione",
 		"/static/chat-mentions.js?lang=it": "Vai alla riga",
 	} {

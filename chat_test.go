@@ -57,7 +57,7 @@ func TestHomeChat(t *testing.T) {
 	if !strings.Contains(html, `data-release="`+webRelease+`"`) {
 		t.Fatal("missing chat release")
 	}
-	for _, asset := range []string{"chat.js", "chat.css", "chat-mentions.js", "chat-ban.js", "app.js", "controls.js"} {
+	for _, asset := range []string{"chat.js", "chat.css", "chat-mentions.js", "chat-ban.js", "chat-images.js", "app.js", "controls.js"} {
 		if !strings.Contains(html, "/static/"+asset+"?v="+webRelease+`"`) {
 			t.Errorf("%s does not use the current release", asset)
 		}
@@ -248,6 +248,7 @@ func TestHomeChatHistory(t *testing.T) {
 		write("XADD", p+"history", id, "msg", "")
 		write("HSET", p+id, "author", "reader", "text", strconv.Itoa(i))
 	}
+	write("HSET", p+num(now-7200000)+"-0", "image", "large", "thumb", "small", "width", 32, "height", 24)
 	v := roomRequest(t, q, "op", "read")
 	seen := make(map[string]bool)
 	cursor := v.First
@@ -280,7 +281,7 @@ func TestHomeChatHistory(t *testing.T) {
 	}
 	last := roomRequest(t, q, "op", "send", "text", "catch up", "cursor", cursor)
 	if exists, err := redis.Bool(s.do("EXISTS", p+head+"0")); err != nil || exists || last.Oldest != head+"1" {
-		t.Fatal("oldest message or its reactions survived rollover", err)
+		t.Fatal("oldest message, image or reactions survived rollover", err)
 	}
 	refused(t, q.chatSync(url.Values{"op": {"react"}, "id": {head + "0"}, "kind": {"love"}}))
 	if len(last.Lines) != 1 || last.Lines[0].Text != "catch up" {

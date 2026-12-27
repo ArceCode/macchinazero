@@ -201,8 +201,9 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// its own pixel buffer and PNG encoder. HEAD only checks visibility.
 	var gate *requestGate
 	switch {
-	case r.Method == "POST" && (r.ContentLength < 0 || r.ContentLength > smallFormLimit):
-		// Parsing a large URL-encoded draft holds several copies in memory.
+	case r.Method == "POST" && (r.ContentLength < 0 || r.ContentLength > smallFormLimit ||
+		r.URL.Path == "/chat/sync" && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded")):
+		// Bound concurrent draft parsing and chat image decoding.
 		gate = &a.drafts
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/card/"):
 		gate = &a.cards
@@ -274,7 +275,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
-		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
+		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
 			"miniere.ttf", "miniere.js", "miniere-art.js", "miniere-rope.js", "miniere-live.js", "miniere-chat.js", "miniere.css", "miniere.svg",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
@@ -314,7 +315,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		q.public.path = ""
 		q.Work = nil
 		message := q.lang.problem(p.message)
-		if q.postRequest() || r.URL.Path == "/chat/sync" {
+		if q.postRequest() || r.URL.Path == "/chat/sync" || strings.HasPrefix(r.URL.Path, "/chat/image/") {
 			http.Error(w, message, p.code)
 			return
 		}
@@ -393,7 +394,11 @@ func (q *request) handle() error {
 			return &problem{403, "Invalid request origin."}
 		}
 		media, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-		if media != "application/x-www-form-urlencoded" {
+		upload := media == "multipart/form-data" && path == "/chat/sync" && q.room != nil
+		if upload && q.User == nil {
+			return &problem{http.StatusUnauthorized, "Sign in to join Home chat."}
+		}
+		if !upload && media != "application/x-www-form-urlencoded" {
 			return &problem{415, "Use the site form."}
 		}
 		// One four-byte Unicode character can take twelve bytes on the
@@ -402,8 +407,15 @@ func (q *request) handle() error {
 		if (q.User != nil && (path == "/submit" || path == "/edit")) || path == "/anonymous" {
 			limit += 12 * storyTextLimit
 		}
-		r.Body = http.MaxBytesReader(q.w, r.Body, limit)
-		if err := r.ParseForm(); err != nil {
+		var err error
+		if upload {
+			r.Body = http.MaxBytesReader(q.w, r.Body, chatUploadLimit)
+			err = r.ParseMultipartForm(chatUploadLimit)
+		} else {
+			r.Body = http.MaxBytesReader(q.w, r.Body, limit)
+			err = r.ParseForm()
+		}
+		if err != nil {
 			return bad("Invalid or oversized form.")
 		}
 		if q.CSRF == "" || !hmac.Equal([]byte(q.CSRF), []byte(r.PostForm.Get("csrf"))) {
@@ -435,6 +447,9 @@ func (q *request) handle() error {
 	if q.User.needsCommentRules() && !allowedBeforeAcceptance(r) {
 		return q.render(http.StatusOK, &page{request: q, View: "comment-policy",
 			Title: q.lang.text("title.posting_rules"), Path: "/account/comments", Return: localPath(r.URL.RequestURI())})
+	}
+	if id, ok := strings.CutPrefix(path, "/chat/image/"); ok && q.room != nil {
+		return q.chatImage(id)
 	}
 	if path == "/chat" && q.room != nil {
 		if q.User == nil {

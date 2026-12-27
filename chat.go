@@ -6,6 +6,7 @@ import (
 	"errors"
 	"html/template"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -46,13 +47,14 @@ type chatStory struct {
 }
 
 type chatLine struct {
-	ID, Name string
-	Text     string        `json:",omitempty"`
-	HTML     template.HTML `json:",omitempty"`
-	Change   bool          `json:",omitempty"`
-	Counts   [6]int
-	Mine     string `json:",omitempty"`
-	Refs     string `json:",omitempty"`
+	ID, Name      string
+	Text          string        `json:",omitempty"`
+	HTML          template.HTML `json:",omitempty"`
+	Change        bool          `json:",omitempty"`
+	Width, Height int           `json:",omitempty"`
+	Counts        [6]int
+	Mine          string `json:",omitempty"`
+	Refs          string `json:",omitempty"`
 	// Older tabs need an empty Name to discard the original message.
 	Removed bool `json:",omitempty"`
 }
@@ -312,6 +314,15 @@ func (q *request) chatProfile(name string) error {
 
 func (q *request) chatSync(f url.Values) error {
 	op, cursor, id, value := f.Get("op"), f.Get("cursor"), f.Get("id"), ""
+	var file *multipart.FileHeader
+	if q.r != nil && q.r.MultipartForm != nil {
+		files := q.r.MultipartForm.File
+		if op != "send" || len(files) != 1 || len(files["image"]) != 1 || !chatNonce.MatchString(f.Get("nonce")) {
+			return invalidChatImage()
+		}
+		file = files["image"][0]
+		id = f.Get("nonce")
+	}
 	var refs string
 	var paid bool
 	var balance *int64
@@ -365,12 +376,15 @@ func (q *request) chatSync(f url.Values) error {
 		}
 	case "send":
 		value = strings.Trim(strings.ReplaceAll(f.Get("text"), "\r\n", "\n"), "\n")
-		if value == "" || !utf8.ValidString(value) || utf8.RuneCountInString(value) > 1600 || strings.IndexFunc(value, func(r rune) bool { return r != '\n' && r != '\t' && unicode.IsControl(r) }) >= 0 {
+		if value == "" && file == nil || !utf8.ValidString(value) || utf8.RuneCountInString(value) > 1600 || strings.IndexFunc(value, func(r rune) bool { return r != '\n' && r != '\t' && unicode.IsControl(r) }) >= 0 {
 			return bad("Write a message of up to 1,600 characters.")
 		}
 		compact := compactChatText(value)
 		if compact == "" {
-			return bad("Write a visible chat message.")
+			if file == nil {
+				return bad("Write a visible chat message.")
+			}
+			value = ""
 		}
 		paid = longChatText(compact)
 		if paid {
@@ -422,6 +436,13 @@ func (q *request) chatSync(f url.Values) error {
 	if page.PassUntil == 0 && (op == "send" || op == "react") {
 		return q.chatPassRequired()
 	}
+	var pic chatPicture
+	if file != nil {
+		pic, err = readChatImage(file)
+		if err != nil {
+			return err
+		}
+	}
 	var banned string
 	var start any
 	if paid {
@@ -459,7 +480,11 @@ func (q *request) chatSync(f url.Values) error {
 		}
 	}
 	c := q.room.pool.Get()
-	result, err := redis.Values(chatScript.Do(c, q.prefix+"chat:", op, q.User.Name, cursor, id, value, refs, start, banned, page.PassUntil))
+	args := []any{q.prefix + "chat:", op, q.User.Name, cursor, id, value, refs, start, banned, page.PassUntil}
+	if file != nil && op != "read" {
+		args = append(args, pic.width, pic.height, pic.full, pic.thumb)
+	}
+	result, err := redis.Values(chatScript.Do(c, args...))
 	c.Close()
 	if err != nil {
 		return err
@@ -502,7 +527,7 @@ func (q *request) chatSync(f url.Values) error {
 		}
 		var line chatLine
 		v := &line.Counts
-		if _, err = redis.Scan(row, &line.ID, &line.Change, &line.Name, &line.Text, &line.Mine, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &line.Refs, &line.Removed); err != nil {
+		if _, err = redis.Scan(row, &line.ID, &line.Change, &line.Name, &line.Text, &line.Mine, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &line.Refs, &line.Removed, &line.Width, &line.Height); err != nil {
 			return err
 		}
 		if line.Name != "" {

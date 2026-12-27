@@ -397,3 +397,31 @@ dialog.panel::backdrop {background:#0d092366}
   #mute-list .avatar {width:26px;height:26px}
   #mute-list b,#mute-list button {font-size:12px}
 }
+
+/* Attached pictures belong to a line, outside its six-line text fold. */
+#chat #attach {width:36px;height:36px;color:var(--hint);flex:none}
+#chat #attach svg {width:22px;height:22px}
+#chat #attach:hover,#chat #detach:hover {color:var(--active);background:var(--react)}
+#attachment {display:flex;align-items:center;gap:12px;padding:0 0 9px;color:var(--msg);font:600 13px var(--mono)}
+#attachment canvas {display:block;max-width:84px;max-height:54px;width:auto;height:auto;outline:1px solid var(--border)}
+#attachment-size {display:block;color:var(--hint);font:12px/1.6 var(--mono)}
+#chat #detach,#photo-close {width:36px;height:36px;font:22px/1 var(--mono);cursor:pointer}
+#log .chat-photo {display:flex;width:fit-content;position:relative;margin:5px 0 6px var(--indent);cursor:zoom-in;
+  outline:1px solid var(--border);background:var(--slate);min-width:28px;min-height:28px}
+#log .chat-photo img {display:block;object-fit:contain;font-size:12px;color:var(--hint)}
+#log .chat-photo:is(:hover,:focus-visible) {outline:2px solid var(--active)}
+#photo-viewer {padding:0;border:1px solid #676183;color:#fffefa;background:#211e3b;
+  max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);box-shadow:4px 4px #0e0c21}
+#photo-viewer::backdrop {background:#0d0923cf}
+#photo-viewer>div {display:flex;align-items:center;gap:14px;padding-left:14px;font:14px var(--mono)}
+#photo-author {color:#8ce4bb;overflow:hidden;text-overflow:ellipsis}
+#photo-size {font-size:12px;color:#c6c5d6;white-space:nowrap}
+#photo-close {margin-left:auto;width:44px;height:44px;flex:none}
+#photo-close:hover {color:#ffdc76}
+#photo-viewer img {display:block;max-width:100%;height:auto;max-height:calc(100dvh - 68px);object-fit:contain;margin:auto}
+@media(max-width:770px) {
+  #chat #attach,#chat #detach {width:38px;height:38px}
+  #attachment {padding-bottom:7px}
+  #attachment canvas {max-width:70px;max-height:42px}
+  #photo-viewer>div {gap:8px;font-size:13px;padding-left:9px}
+}

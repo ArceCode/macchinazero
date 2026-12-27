@@ -192,7 +192,9 @@ timeouts and traffic filtering at the proxy. The in-process limiter, short
 guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 
 Allow up to 1,204 KiB of URL-encoded POST data at the proxy on `/submit`,
-`/edit` and `/anonymous` only. Keep other routes at 32 KiB. Each four-byte
+`/edit` and `/anonymous`. Allow 512 KiB on `/chat/sync` for multipart image
+messages. Keep chat request bodies in memory at the proxy and disable
+response caching for `/chat/image/`. Keep other routes at 32 KiB. Each four-byte
 Unicode character can require twelve bytes on the wire. The server accepts
 four large or chunked form requests at once, with eight waiting slots.
 The normal 4,000-character comment limit also applies to comment edits.
@@ -624,7 +626,15 @@ These are independent writes. If a response is lost, retry the same draft
 in the same tab. No message content is stored with payments or votes.
 
 The `mz:chat:history` stream keeps the latest 1,000 message IDs. A send
-atomically trims the oldest ID and deletes its hash, including reactions.
+atomically trims the oldest ID and deletes its hash, including reactions
+and any attached picture. The browser orients one image (up to 20 MiB)
+and shrinks it to at most 1024 pixels on its longest side before sending it.
+The server checks the JPEG dimensions before decoding and encodes a clean
+JPEG and a thumbnail from pixels. Their combined limit is 141 KiB per
+message, under 138 MiB of image payload for a full room. Polls carry only
+dimensions. The two sizes are served on demand after checking room access.
+The ordinary pass, caption pricing, send limits and moderation rules apply.
+
 Moderator removal deletes the message hash and stores only a removal flag
 in its place. The room shows “Message removed” without a name or avatar
 until that slot leaves history. A separate bounded stream,

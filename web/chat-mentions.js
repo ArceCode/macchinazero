@@ -15,7 +15,7 @@ function excerpt(el,row) {
   el.style.setProperty('--nick',color(row.name));
   const name=document.createElement('b'), text=document.createElement('span');
   name.textContent='@'+row.name;
-  text.textContent=row.el.querySelector('.message').textContent.replace(/\s+/g,' ').trim().slice(0,160);
+  text.textContent=row.el.querySelector('.message').textContent.replace(/\s+/g,' ').trim().slice(0,160) || row.text;
   el.append(row.el.querySelector('.avatar').cloneNode(true),name,text,row.el.querySelector('time').cloneNode(true));
 }
 

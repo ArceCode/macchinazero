@@ -83,12 +83,19 @@ if op=='prepare' or op=='paid' then
     end
     if state=='sent' then op='read' end
 end
+-- A retry of an uploaded picture must not create another copy.
+local upload = ARGV[11] and p..'upload:'..who..':'..id
+if op=='send' and upload and call('EXISTS',upload)==1 then op='read' end
 if op == 'send' or op == 'paid' then
     if op=='send' and not allowed('say',4,2500) then return {'slow'} end
     local links = references(refs)
     local mid = append('msg','')
     local msg = p..mid
     call('HSET',msg,'author',who,'text',value)
+    if upload then
+        call('HSET',msg,'width',ARGV[11],'height',ARGV[12],'image',ARGV[13],'thumb',ARGV[14])
+        if op=='send' then call('SET',upload,1,'EX',3600) end
+    end
     if links and links~='' then call('HSET',msg,'refs',links) end
     local oldest = call('XRANGE',history,'-','+','COUNT',1)[1]
     call('XADD',history,mid,'msg','')
@@ -183,7 +190,7 @@ for i=1,math.min(#events,limit) do
     local mid = changed and e[2][2] or e[1]
     if not seen[mid] and not (backwards and changed) then
         seen[mid] = true
-        local data = call('HMGET',p..mid,'author','text','by:'..who,'love','fun','insightful','thanks','wtf','sad','refs','removed')
+        local data = call('HMGET',p..mid,'author','text','by:'..who,'love','fun','insightful','thanks','wtf','sad','refs','removed','width','height')
         data[10] = not changed and references(data[10]) or false
         -- Expired or evicted messages have no marker.
         if data[1] or data[11] or changed then
