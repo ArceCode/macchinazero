@@ -55,15 +55,13 @@ feed = "https://www.bikeitalia.it/feed/"
 nome = "BiciLive"
 feed = "https://bicilive.it/feed/"
 
+[[fonti]]
+nome = "FIAB"
+feed = "https://fiabitalia.it/feed/"
+
 # Le note legali chiedono un'autorizzazione scritta per riprodurre i contenuti.
 # Attivala dopo aver chiesto a loro.
 [[fonti]]
 nome = "SportOutdoor24"
 feed = "https://www.sportoutdoor24.it/feed/"
-attiva = false
-
-# Il feed non si è potuto leggere durante la verifica.
-[[fonti]]
-nome = "FIAB"
-feed = "https://fiabitalia.it/feed/"
 attiva = false

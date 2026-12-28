@@ -77,7 +77,7 @@ d'uso. Verifica del 28/12/2026:
 | Bikeitalia | funziona | Copyright. robots.txt vieta l'addestramento di AI e ammette le risposte AI |
 | BiciLive | funziona | Nessuna regola nel feed, note legali non lette |
 | SportOutdoor24 | funziona, sospesa | Riproduzione solo con autorizzazione scritta |
-| FIAB | non leggibile, sospesa | Nessuna regola in home page |
+| FIAB | funziona | Nessuna regola in home page |
 | RFI (ferrovie) | solo titoli, esclusa | Riproduzione solo con consenso, salvo citazione |
 | greenMe | esclusa | Solo uso personale e non commerciale |
 
