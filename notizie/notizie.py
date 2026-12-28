@@ -475,18 +475,33 @@ def date_citate(s):
         yield int(m[2]), MESI_INTERI[m[1].lower()], int(m[3] or 0)
 
 
+def data_intera(giorno, mese, anno, base):
+    """Senza anno vale la data più vicina a quella di pubblicazione."""
+    possibili = []
+    for a in [anno] if anno else (base.year - 1, base.year, base.year + 1):
+        try:
+            possibili.append(datetime.date(a, mese, giorno))
+        except ValueError:
+            pass
+    return min(possibili, key=lambda d: abs(d - base), default=None)
+
+
+def anni_ricavati(nostro, originale, pubblicato):
+    """Gli anni aggiunti a una data che la fonte scrive senza anno, se sono giusti."""
+    if pubblicato is None:
+        return set()
+    base = datetime.date.fromtimestamp(pubblicato)
+    giuste = {data_intera(*d, base) for d in date_citate(originale) if not d[2]}
+    return {str(d[2]) for d in date_citate(nostro) if d[2] and data_intera(*d, base) in giuste - {None}}
+
+
 def date_future(s, pubblicato, ora):
-    """Le date dopo oggi. Senza anno vale quella più vicina alla pubblicazione."""
+    """Le date dopo oggi citate nel testo."""
     oggi_, base = datetime.date.fromtimestamp(ora), datetime.date.fromtimestamp(pubblicato or ora)
     out = {}
     for giorno, mese, anno in date_citate(s):
-        possibili = []
-        for a in [anno] if anno else (base.year - 1, base.year, base.year + 1):
-            try:
-                possibili.append(datetime.date(a, mese, giorno))
-            except ValueError:
-                pass
-        if possibili and (d := min(possibili, key=lambda d: abs(d - base))) > oggi_:
+        d = data_intera(giorno, mese, anno, base)
+        if d and d > oggi_:
             out[giorno, mese] = f"{giorno} {list(MESI_INTERI)[mese - 1]}"
     return out
 
@@ -523,11 +538,12 @@ def controlla(grezzo, articolo):
         raise ValueError("riassunto troppo lungo")
     if copiato(out["riassunto"], originale):
         raise ValueError("riassunto copiato dalla fonte")
-    strani = numeri(out["titolo"] + " " + out["riassunto"]) - numeri(originale)
+    nostro = out["titolo"] + " " + out["riassunto"]
+    strani = numeri(nostro) - numeri(originale) - anni_ricavati(nostro, originale, articolo.get("data"))
     if strani:
         out["avviso"] = "Numeri assenti nell'estratto della fonte: " + ", ".join(sorted(strani)) + "."
     future = date_future(originale, articolo.get("data"), time.time())
-    if future and not future.keys() & {d[:2] for d in date_citate(out["titolo"] + " " + out["riassunto"])}:
+    if future and not future.keys() & {d[:2] for d in date_citate(nostro)}:
         out["avviso"] = (out["avviso"] + " La fonte cita una data futura che qui manca: " + ", ".join(future.values())
                          + ". Controlla che la notizia non sembri già avvenuta.").strip()
     return out

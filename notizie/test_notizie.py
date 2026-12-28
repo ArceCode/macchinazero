@@ -288,6 +288,10 @@ feed = "{self.base}/feed"
             self.assertIn("11 gennaio", avviso("Sono attive nuove colonnine."))
             self.assertNotIn("novembre", avviso("Sono attive nuove colonnine."))
             self.assertEqual(avviso("Le colonnine apriranno l'11 gennaio."), "")
+            self.assertEqual(avviso("Le colonnine apriranno l'11 gennaio 2027."), "")
+            self.assertIn("2026", avviso("Le colonnine apriranno l'11 gennaio 2026."))
+            self.assertIn("2028", avviso("Apriranno l'11 gennaio 2027, le altre il 3 maggio 2028."))
+            self.assertIn("2027", avviso("Apriranno l'11 gennaio 2027.", data=None))
             self.assertIn("11 gennaio", avviso("Sono attive.", estratto="They open on January 11th, 2027."))
             for passata in ("Aperte dall'11 gennaio 2026.", "Aperte dal 20 dicembre.", "Servono 3 settimane.", "Il 31 febbraio."):
                 self.assertEqual(avviso("Sono attive.", estratto=passata), "")
