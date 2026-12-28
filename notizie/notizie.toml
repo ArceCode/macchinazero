@@ -38,14 +38,36 @@ confronto = [
 ]
 
 # Fonti. Aggiungi un blocco [[fonti]] per ognuna, attiva = false la sospende.
-# Controllale con "python3 notizie.py fonti".
+# Controllale con "python3 notizie.py fonti". Le condizioni sono in LEGGIMI.md.
+# giorni: quanto indietro guardare, per le fonti che pubblicano di rado.
+# credito: aggiunto in fondo al riassunto, dove la licenza lo chiede.
+# pagina: per i siti senza feed, il modo di leggere l'elenco delle notizie.
+
+# --- Permettono il riuso citando la fonte ---
+[[fonti]]
+nome = "Provincia di Trento"
+feed = "https://www.ufficiostampa.provincia.tn.it/tags/view/Tematiche/Mobilit%C3%A0+e+trasporti/Piste+ciclabili"
+pagina = "trento"
+giorni = 30
+credito = "Fonte: Provincia autonoma di Trento, licenza CC BY 4.0 (creativecommons.org/licenses/by/4.0), testo riassunto."
+
+[[fonti]]
+nome = "EuroVelo"
+feed = "https://en.eurovelo.com/news"
+pagina = "eurovelo"
+giorni = 60
+credito = "Fonte: EuroVelo / ECF, testo tradotto e riassunto."
+
+[[fonti]]
+nome = "Commissione europea"
+feed = "https://transport.ec.europa.eu/node/2/rss_en"
+giorni = 30
+credito = "Fonte: Unione europea, licenza CC BY 4.0 (creativecommons.org/licenses/by/4.0), testo tradotto e riassunto."
+
+# --- Nessuna regola sul riuso trovata: non è un permesso ---
 [[fonti]]
 nome = "Vaielettrico"
 feed = "https://www.vaielettrico.it/feed/"
-
-[[fonti]]
-nome = "InsideEVs Italia"
-feed = "https://insideevs.it/rss/articles/all/"
 
 [[fonti]]
 nome = "Bikeitalia"
@@ -59,13 +81,17 @@ feed = "https://bicilive.it/feed/"
 nome = "FIAB"
 feed = "https://fiabitalia.it/feed/"
 
-# In inglese, riassunta in italiano. Legge solo il feed: le condizioni vietano
-# di estrarre contenuti dalle pagine.
+# --- Sospese: vietano il riuso o chiedono un'autorizzazione ---
+[[fonti]]
+nome = "InsideEVs Italia"
+feed = "https://insideevs.it/rss/articles/all/"
+attiva = false
+
 [[fonti]]
 nome = "Bikepacking.com"
 feed = "https://bikepacking.com/feed/"
+attiva = false
 
-# Fonti sospese: chiedono un'autorizzazione scritta. Attivale solo dopo averla.
 [[fonti]]
 nome = "SportOutdoor24"
 feed = "https://www.sportoutdoor24.it/feed/"

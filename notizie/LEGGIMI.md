@@ -75,25 +75,44 @@ Per vedere che cosa ha fatto: `journalctl --user -u notizie-raccogli` e
 Le fonti sono in `notizie.toml`. Prima di aggiungerne una leggi le sue condizioni
 d'uso. Verifica del 28/12/2026:
 
-| Fonte | Feed | Condizioni trovate |
+**Permettono il riuso citando la fonte (attive)**
+
+| Fonte | Lettura | Condizioni |
 |---|---|---|
-| Vaielettrico | funziona | Copyright, nessuna regola sul riuso trovata in home page |
-| InsideEVs Italia | funziona | I termini vietano di copiare e ripubblicare i contenuti: chiedere prima di aprire il sito |
-| Bikeitalia | funziona | Copyright. robots.txt vieta l'addestramento di AI e ammette le risposte AI |
-| BiciLive | funziona | Copyright, nessuna regola sul riuso trovata in home page |
-| Bikepacking.com | funziona, in inglese | Vietato estrarre contenuti dalle pagine. Il feed è pubblico e senza condizioni proprie |
-| SportOutdoor24 | funziona, sospesa | Riproduzione solo con autorizzazione scritta |
-| Electrive | funziona, sospesa | Vietato inserire i contenuti in servizi online senza consenso scritto. robots.txt esclude i riassunti AI dall'uso per la ricerca |
-| FIAB | funziona | Nessuna regola in home page |
-| RFI (ferrovie) | solo titoli, esclusa | Riproduzione solo con consenso, salvo citazione |
-| SiViaggia | funziona, esclusa | Vieta la riproduzione e l'estrazione dei contenuti con l'AI (art. 70-quater) |
-| Life in Travel | nessun feed con articoli | Serve un'autorizzazione scritta |
-| EuroVelo | nessun feed trovato | Testi riproducibili citando la fonte, foto escluse |
-| Electroverse | nessun feed trovato | Nessuna regola sul riuso nei termini |
-| greenMe | esclusa | Solo uso personale e non commerciale |
+| Provincia di Trento, piste ciclabili | elenco delle notizie | [CC BY 4.0](https://www.provincia.tn.it/Informative/Note-legali-e-crediti) |
+| EuroVelo | elenco delle notizie | [Testi riproducibili citando la fonte](https://en.eurovelo.com/terms-and-conditions), foto escluse |
+| Commissione europea, trasporti | feed | [CC BY 4.0](https://commission.europa.eu/legal-notice_en), indicando le modifiche |
+
+Il credito richiesto si aggiunge da solo in fondo al riassunto.
+
+**Nessuna regola sul riuso trovata, quindi incerte (attive)**
+
+| Fonte | Che cosa si è letto |
+|---|---|
+| Vaielettrico | Copyright in home page, nulla nella privacy policy |
+| Bikeitalia | Copyright, nulla nella privacy policy. robots.txt vieta l'addestramento di AI e ammette le risposte AI |
+| BiciLive | Copyright in home page |
+| FIAB | Nessuna indicazione in home page |
+
+**Vietano il riuso o chiedono un'autorizzazione (sospese o escluse)**
+
+| Fonte | Motivo |
+|---|---|
+| InsideEVs Italia | I termini vietano di copiare e ripubblicare |
+| Bikepacking.com | I termini vietano di estrarre contenuti |
+| SportOutdoor24, Electrive, Life in Travel | Serve un'autorizzazione scritta |
+| SiViaggia | Vieta anche l'estrazione con l'AI |
+| greenMe | Solo uso personale e non commerciale |
+| RFI, Regione Piemonte | Serve un consenso, salvo citazione |
+| Regioni Lombardia e Toscana | Serve un'autorizzazione |
+| Regioni Veneto e Sicilia, Bike in Umbria | Solo uso non commerciale |
+
+**Riuso permesso, ma non utilizzabili ora:** Ministero dei trasporti (CC BY 3.0) e
+Regione Emilia-Romagna (CC BY 4.0) non hanno un feed e parlano poco di viaggi.
+Electroverse non ha né un feed né regole sul riuso.
 
 Un feed pubblico non è un permesso di riuso. Prima di aprire il sito conviene
-scrivere alle fonti e far controllare l'uso dei riassunti a un professionista.
+scrivere alle fonti incerte e far controllare l'uso dei riassunti a un professionista.
 
 ## Prove
 

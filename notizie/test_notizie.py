@@ -240,6 +240,32 @@ feed = "{self.base}/feed"
                 n.leggi_feed(cattivo)
         self.assertEqual(n.testo("<p>a &amp; b</p><script>x</script>c"), "a & b c")
 
+    def test_pagine_senza_feed(self):
+        trento = """<span class="card-meta">Mercoled\u00ec, 23 Dicembre 2026</span><br><a href="https://t.example/a" title="x">
+            <h2 class="card-title"> Ciclovia &amp; lago </h2></a><p class="abstract">Lavori\n consegnati</p>
+            <span class="card-meta">senza articolo</span>"""
+        a, = n.leggi_pagina(trento.encode(), "trento")
+        self.assertEqual((a["url"], a["titolo"], a["estratto"]), ("https://t.example/a", "Ciclovia & lago", "Lavori consegnati"))
+        self.assertEqual(time.strftime("%F", time.gmtime(a["data"])), "2026-12-23")
+        voce = """<article class="x"><a href="https://e.example/%d"><img><h%d>T%d</h%d> <div class="date">%s</div>
+            <p class="excerpt">E</p></a></article>"""
+        due = n.leggi_pagina((voce % (1, 1, 1, 1, "December 1, 2026") + voce % (2, 2, 2, 2, "Nov 5, 2026")).encode(), "eurovelo")
+        self.assertEqual([(a["url"][-1], time.strftime("%F", time.gmtime(a["data"]))) for a in due],
+                         [("1", "2026-12-01"), ("2", "2026-11-05")])
+        self.assertIsNone(n.data_scritta("ieri"))
+        with self.assertRaisesRegex(n.Errore, "cambiata"):
+            n.leggi_pagina(b"<html></html>", "trento")
+
+    def test_credito_e_archivio_precedente(self):
+        cfg = self.cfg(approvazione=False)
+        n.apri_archivio(cfg.archivio).executescript("ALTER TABLE articoli DROP COLUMN credito")
+        cfg.fonti[0]["credito"] = "Fonte: Ente, CC BY 4.0."
+        self.raccogli(cfg)
+        self.assertEqual(self.ricevute()[0]["summary"], BUONA["riassunto"] + " Fonte: Ente, CC BY 4.0.")
+        with self.assertRaisesRegex(ValueError, "troppo lungo"):
+            n.controlla(json.dumps({**BUONA, "riassunto": "a" * 595}),
+                        {"titolo": "T", "estratto": "E", "credito": "Fonte: Ente"})
+
     def test_pagina(self):
         self.risposte = [{**BUONA, "titolo": "<script>alert(1)</script>"}]
         cfg = self.cfg()

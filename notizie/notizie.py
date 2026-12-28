@@ -151,6 +151,10 @@ class Impostazioni:
         for f in self.fonti:
             if not f.get("nome") or not str(f.get("feed", "")).startswith(("https://", "http://")):
                 raise Errore("ogni fonte ha bisogno di nome e feed")
+            if f.get("pagina", "") not in PAGINE and f.get("pagina"):
+                raise Errore(f"{f['nome']}: pagina deve essere uno di " + ", ".join(PAGINE))
+            if len(f.get("credito", "")) > 200:
+                raise Errore(f"{f['nome']}: credito troppo lungo")
 
     def chiave(self):
         chiave = os.environ.get("NOTIZIE_LLM_KEY", "").strip()
@@ -172,6 +176,7 @@ def apri_archivio(percorso):
         percorso.chmod(0o600)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA busy_timeout=30000")
     db.executescript("""
         CREATE TABLE IF NOT EXISTS articoli (
             id INTEGER PRIMARY KEY, chiave TEXT UNIQUE NOT NULL, url TEXT NOT NULL,
@@ -179,12 +184,20 @@ def apri_archivio(percorso):
             deciso INTEGER, stato TEXT NOT NULL, motivo TEXT NOT NULL DEFAULT '',
             titolo TEXT NOT NULL DEFAULT '', riassunto TEXT NOT NULL DEFAULT '',
             tema TEXT NOT NULL DEFAULT '', zona TEXT NOT NULL DEFAULT '',
-            avviso TEXT NOT NULL DEFAULT '', pagina TEXT NOT NULL DEFAULT '');
+            avviso TEXT NOT NULL DEFAULT '', pagina TEXT NOT NULL DEFAULT '',
+            credito TEXT NOT NULL DEFAULT '');
         CREATE INDEX IF NOT EXISTS per_stato ON articoli (stato, creato);
         CREATE TABLE IF NOT EXISTS tentativi (chiave TEXT PRIMARY KEY, numero INTEGER NOT NULL, quando INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS consumi (
             giorno TEXT PRIMARY KEY, richieste INTEGER NOT NULL, ingresso INTEGER NOT NULL, uscita INTEGER NOT NULL);
     """)
+    # Gli archivi creati prima dei crediti non hanno la colonna.
+    if "credito" not in {c["name"] for c in db.execute("PRAGMA table_info(articoli)")}:
+        try:
+            db.execute("ALTER TABLE articoli ADD COLUMN credito TEXT NOT NULL DEFAULT ''")
+        except sqlite3.OperationalError as e:  # L'ha appena aggiunta un'altra esecuzione.
+            if "duplicate column" not in str(e):
+                raise
     return db
 
 
@@ -301,8 +314,52 @@ def leggi_feed(dati):
     return articoli
 
 
+MESI = {m: i % 12 + 1 for i, m in enumerate(
+    "gen feb mar apr mag giu lug ago set ott nov dic jan feb mar apr may jun jul aug sep oct nov dec".split())}
+
+
+def data_scritta(s):
+    """"23 Dicembre 2026" oppure "Dec 23, 2026" in secondi, a mezzogiorno UTC."""
+    giorno, mese, anno = re.search(r"\b(\d{1,2})\b", s), re.search(r"\b([A-Za-z]{3})[a-z]* ?(?=\d)", s), re.search(r"\d{4}", s)
+    if not mese:
+        return None
+    if mese[1].lower() not in MESI:
+        return None
+    try:
+        return calendar.timegm((int(anno[0]), MESI[mese[1].lower()], int(giorno[1]), 12, 0, 0))
+    except (TypeError, ValueError):
+        return None
+
+
+# Siti senza feed che permettono di riprodurre i testi. Si legge solo l'elenco
+# delle notizie: ogni modello trova indirizzo, titolo, data ed estratto.
+PAGINE = {
+    "trento": r'''class="card-meta">(?P<data>[^<]*)<.*?<a href="(?P<url>[^"]+)"[^>]*>\s*<h2[^>]*>(?P<titolo>.*?)</h2>.*?'''
+              r'''<p class="abstract">(?P<estratto>.*?)</p>''',
+    "eurovelo": r'''<article\b[^>]*>(?:(?!<article\b).)*?<a href="(?P<url>[^"]+)">(?:(?!<article\b).)*?<h[12]>(?P<titolo>.*?)</h[12]>\s*'''
+                r'''<div class="date">(?P<data>[^<]*)</div>\s*<p class="excerpt">(?P<estratto>.*?)</p>''',
+}
+
+
+def leggi_pagina(dati, modello):
+    articoli = []
+    for m in re.finditer(PAGINE[modello], dati.decode("utf-8", "replace"), re.S):
+        url, titolo = html.unescape(m["url"]), testo(m["titolo"])
+        if url.startswith("https://") and not re.search(r"\s", url) and titolo:
+            articoli.append({"url": url, "titolo": titolo[:300], "estratto": testo(m["estratto"])[:MAX_ESTRATTO],
+                             "data": data_scritta(testo(m["data"]))})
+    if not articoli:
+        raise Errore("la pagina è cambiata e non riesco più a leggerla")
+    return articoli
+
+
+def leggi_fonte(fonte):
+    dati = scarica(fonte["feed"])
+    return leggi_pagina(dati, fonte["pagina"]) if fonte.get("pagina") else leggi_feed(dati)
+
+
 def scarica(url):
-    req = urllib.request.Request(url, headers={"User-Agent": AGENTE, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"})
+    req = urllib.request.Request(url, headers={"User-Agent": AGENTE, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             dati = r.read(MAX_FEED + 1)
@@ -414,6 +471,8 @@ def controlla(grezzo, articolo):
         raise ValueError("tema non valido")
     out["zona"] = r.get("zona") if r.get("zona") in ZONE else ""
     originale = articolo["titolo"] + " " + articolo["estratto"]
+    if len(out["riassunto"]) + len(articolo.get("credito", "")) + 1 > MAX_RIASSUNTO:
+        raise ValueError("riassunto troppo lungo")
     if copiato(out["riassunto"], originale):
         raise ValueError("riassunto copiato dalla fonte")
     strani = numeri(out["titolo"] + " " + out["riassunto"]) - numeri(originale)
@@ -429,14 +488,15 @@ def nuovi_articoli(cfg, db, ora):
     code, visti = [], set()
     for fonte in cfg.fonti:
         try:
-            articoli = leggi_feed(scarica(fonte["feed"]))
+            articoli = leggi_fonte(fonte)
         except Errore as e:
             print(f"{fonte['nome']}: {e}", file=sys.stderr)
             continue
         coda = []
         for a in articoli:
             a["fonte"], a["chiave"] = fonte["nome"], chiave_link(a["url"])
-            recente = a["data"] is None or ora - cfg.giorni * GIORNO <= a["data"] <= ora + GIORNO
+            a["credito"] = fonte.get("credito", "")
+            recente = a["data"] is None or ora - fonte.get("giorni", cfg.giorni) * GIORNO <= a["data"] <= ora + GIORNO
             if not recente or a["chiave"] in visti or not a["estratto"]:
                 continue
             if db.execute("SELECT 1 FROM articoli WHERE chiave=?", (a["chiave"],)).fetchone():
@@ -495,10 +555,10 @@ def raccogli(cfg):
             else:
                 stato = "scartata_ai"
                 scarti += 1
-            db.execute("""INSERT INTO articoli (chiave,url,fonte,originale,creato,stato,motivo,titolo,riassunto,tema,zona,avviso)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO articoli (chiave,url,fonte,originale,creato,stato,motivo,titolo,riassunto,tema,zona,avviso,credito)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                        (a["chiave"], a["url"], a["fonte"], a["titolo"], ora, stato, r["motivo"], r.get("titolo", ""),
-                        r.get("riassunto", ""), r.get("tema", ""), r.get("zona", ""), r.get("avviso", "")))
+                        r.get("riassunto", ""), r.get("tema", ""), r.get("zona", ""), r.get("avviso", ""), a["credito"]))
         print(f"{bozze} notizie scelte, {scarti} scartate")
         pubblica(cfg, db)
         attesa = db.execute("SELECT COUNT(*) FROM articoli WHERE stato='bozza'").fetchone()[0]
@@ -508,13 +568,18 @@ def raccogli(cfg):
 
 # --------------------------------------------------------------- Pubblicazione
 
+def con_credito(r):
+    """Le licenze aperte chiedono di citare autore e licenza."""
+    return (r["riassunto"] + " " + r["credito"]).strip()
+
+
 def pubblica(cfg, db):
     """Passa al sito le notizie approvate. Quelle oltre il limite restano in coda."""
     with blocco(cfg, "pubblicazione"):
         righe = db.execute("SELECT * FROM articoli WHERE stato='approvata' ORDER BY deciso, id").fetchall()
         if not righe:
             return
-        ingresso = "".join(json.dumps({"title": r["titolo"], "url": r["url"], "summary": r["riassunto"],
+        ingresso = "".join(json.dumps({"title": r["titolo"], "url": r["url"], "summary": con_credito(r),
                                        "theme": r["tema"], "zone": r["zona"]}, ensure_ascii=False) + "\n" for r in righe)
         try:
             p = subprocess.run(cfg.comando + ["-publish", cfg.bot], input=ingresso, capture_output=True,
@@ -577,9 +642,10 @@ def pagina_bozze(db, token, messaggio=""):
             f'<article><form method="post" action="/">{nascosti}<input type="hidden" name="id" value="{r["id"]}">'
             f'<small>{e(r["tema"].capitalize())}{" · " + e(zona) if zona else ""} · {link_fonte(r)}</small>'
             f'<h2>{e(r["titolo"])}</h2><p>{e(r["riassunto"])}</p>'
+            + (f'<p class="nota">{e(r["credito"])}</p>' if r["credito"] else "")
             + (f'<p class="avviso">{e(r["avviso"])}</p>' if r["avviso"] else "")
             + f'<details><summary>Modifica</summary><label>Titolo<input name="titolo" maxlength="{MAX_TITOLO}" value="{e(r["titolo"])}"></label>'
-            f'<label>Riassunto<textarea name="riassunto" rows="6" maxlength="{MAX_RIASSUNTO}">{e(r["riassunto"])}</textarea></label>'
+            f'<label>Riassunto<textarea name="riassunto" rows="6" maxlength="{MAX_RIASSUNTO - len(r["credito"]) - 1}">{e(r["riassunto"])}</textarea></label>'
             f'<label>Tema{scelta("tema", TEMI, r["tema"], "")}</label><label>Zona{scelta("zona", ZONE, r["zona"], "Nessuna")}</label>'
             f'<p class="nota">Titolo originale: {e(r["originale"])}</p></details>'
             '<div class="azioni"><button class="si" name="azione" value="pubblica">Pubblica</button>'
@@ -620,7 +686,11 @@ def decidi(cfg, db, campi):
         return "Scelta non valida."
     titolo, riassunto = pulisci(campi.get("titolo", "")), pulisci(campi.get("riassunto", ""))
     tema, zona = campi.get("tema"), campi.get("zona", "")
-    if not 0 < len(titolo) <= MAX_TITOLO or not 0 < len(riassunto) <= MAX_RIASSUNTO or tema not in TEMI or zona not in ZONE + [""]:
+    riga = db.execute("SELECT credito FROM articoli WHERE id=?", (quale,)).fetchone()
+    if not riga:
+        return "Notizia non trovata."
+    spazio = MAX_RIASSUNTO - len(riga["credito"]) - 1
+    if not 0 < len(titolo) <= MAX_TITOLO or not 0 < len(riassunto) <= spazio or tema not in TEMI or zona not in ZONE + [""]:
         return "Controlla titolo e riassunto: sono vuoti o troppo lunghi."
     n = db.execute("""UPDATE articoli SET stato='approvata', deciso=?, titolo=?, riassunto=?, tema=?, zona=?
         WHERE id=? AND stato='bozza'""", (ora, titolo, riassunto, tema, zona, quale)).rowcount
@@ -726,13 +796,14 @@ def cmd_fonti(cfg):
     ora, guasti = time.time(), 0
     for f in cfg.fonti:
         try:
-            articoli = leggi_feed(scarica(f["feed"]))
+            articoli = leggi_fonte(f)
         except Errore as e:
             print(f"NO  {f['nome']}: {e}")
             guasti += 1
             continue
-        recenti = [a for a in articoli if a["data"] and a["data"] >= ora - cfg.giorni * GIORNO]
-        print(f"OK  {f['nome']}: {len(articoli)} articoli, {len(recenti)} negli ultimi {cfg.giorni} giorni")
+        giorni = f.get("giorni", cfg.giorni)
+        recenti = [a for a in articoli if a["data"] and a["data"] >= ora - giorni * GIORNO]
+        print(f"OK  {f['nome']}: {len(articoli)} articoli, {len(recenti)} negli ultimi {giorni} giorni")
         for a in articoli[:3]:
             print(f"      {a['titolo'][:90]}")
     if guasti:
@@ -761,7 +832,7 @@ def cmd_confronta(cfg):
     code = []
     for f in cfg.fonti:
         try:
-            code.append([{**a, "fonte": f["nome"]} for a in leggi_feed(scarica(f["feed"])) if a["estratto"]])
+            code.append([{**a, "fonte": f["nome"]} for a in leggi_fonte(f) if a["estratto"]])
         except Errore as err:
             print(f"{f['nome']}: {err}", file=sys.stderr)
     while any(code) and len(articoli) < 10:
