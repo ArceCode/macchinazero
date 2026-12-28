@@ -142,12 +142,13 @@ feed = "{self.base}/feed"
     def test_formato_richieste(self):
         for fornitore in ("anthropic", "gemini", "openai", "openrouter"):
             cfg = self.cfg(fornitore=fornitore)
-            n.chiedi(cfg, "segreta", {"fonte": "F", "titolo": "T", "estratto": "E"}, [])
+            n.chiedi(cfg, "segreta", {"fonte": "F", "url": "https://a.example/routes/x", "titolo": "T", "estratto": "E"}, [])
         a, g, o, r = self.richieste
         self.assertEqual(a[0]["X-Api-Key"], "segreta")
         self.assertEqual(a[1]["output_config"]["format"]["type"], "json_schema")
         self.assertEqual(g[0]["Authorization"], "Bearer segreta")
         self.assertIn("max_tokens", g[1])
+        self.assertIn("/routes/x", g[1]["messages"][1]["content"])
         self.assertIn("max_completion_tokens", o[1])
         self.assertTrue(r[1]["response_format"]["json_schema"]["strict"])
 
@@ -187,6 +188,19 @@ feed = "{self.base}/feed"
         self.assertEqual(self.raccogli(cfg), [])
         self.raccogli(cfg)
         self.assertEqual(self.raccogli(cfg)[0]["stato"], "scartata_ai")
+
+    def test_riesamina_solo_gli_scarti_della_fonte(self):
+        self.feed = rss([(f"T{i} 12", f"https://a.example/{i}", "Testo", time.time()) for i in range(2)])
+        self.risposte = [{"pubblica": False, "motivo": "no"}, BUONA]
+        cfg = self.cfg()
+        self.assertEqual([r["stato"] for r in self.raccogli(cfg)], ["scartata_ai", "bozza"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            n.cmd_riesamina(cfg, "Altra")
+            self.assertEqual(len(self.righe(cfg)), 2)
+            n.cmd_riesamina(cfg, "Prova")
+        self.assertEqual([r["stato"] for r in self.righe(cfg)], ["bozza"])
+        self.assertEqual([r["stato"] for r in self.raccogli(cfg)], ["bozza", "bozza"])
+        self.assertEqual(len(self.richieste), 3)
 
     def test_errori_del_modello(self):
         cfg = self.cfg()

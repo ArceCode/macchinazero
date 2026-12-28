@@ -43,6 +43,11 @@ Internet. Per cambiare la chiave elimina `pagina.key` e riavvia la pagina.
 Quando ti fidi delle scelte, metti `approvazione = false`: le notizie escono da
 sole, tranne quelle con un avviso.
 
+Dopo aver cambiato il filtro puoi far rivalutare gli scarti dell'AI ancora nei feed:
+
+    python3 notizie.py riesamina --fonte "Bikepacking.com"   # senza --fonte, tutte
+    python3 notizie.py raccogli
+
 ## Farlo girare da solo
 
 I file in `systemd/` raccolgono le notizie ogni tre ore, dalle 7 alle 22, e
