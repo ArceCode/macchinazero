@@ -148,7 +148,7 @@ func TestTripPhotos(t *testing.T) {
 	for _, args := range [][]any{
 		{now, "editor", id, 1, ""},
 		{now, "writer", id, 1, changed.Photos.String() + "," + it.Photos[0].Name + ":10:10"},
-		{now + tripWindow, "writer", id, 1, ""},
+		{it.Time + tripWindow, "writer", id, 1, ""},
 	} {
 		_, err = q.run(changePhotos, args...)
 		refused(t, err)
@@ -173,7 +173,7 @@ func TestPhotosFollowTheirAuthor(t *testing.T) {
 	if len(it.Photos) != 1 {
 		t.Fatal(it.Photos)
 	}
-	_, err = q.run(moderate, "anonymize", now+deleteWindow, "writer", 1, "", 0, anonymousAuthor(), "marker")
+	_, err = q.run(moderate, "anonymize", it.Time+deleteWindow, "writer", 1, "", 0, anonymousAuthor(), "marker")
 	must(t, err)
 	must(t, q.dropPhotos(now))
 	it, err = q.get(1, "")
@@ -201,8 +201,10 @@ func TestAbandonedPhotos(t *testing.T) {
 	if photoFiles(t, q) != 0 {
 		t.Fatal("abandoned upload left behind")
 	}
-	_, err = q.do("SET", q.prefix+"photo-limit:writer:"+num(now/86400), photoDailyLimit)
-	must(t, err)
+	for _, day := range []int64{now / 86400, now/86400 + 1} { // The test can cross midnight.
+		_, err = q.do("SET", q.prefix+"photo-limit:writer:"+num(day), photoDailyLimit)
+		must(t, err)
+	}
 	post(429, "/resoconto", tripValues(), small)
 	// Without a directory the form still publishes text, and uploads stop.
 	q.app.photos = ""
