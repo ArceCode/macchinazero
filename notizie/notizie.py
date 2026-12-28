@@ -380,8 +380,15 @@ def copiato(riassunto, originale):
 
 
 def numeri(s):
-    """Solo le cifre: 1,200 in inglese e 1.200 in italiano sono lo stesso numero."""
-    return {re.sub(r"\D", "", n) for n in re.findall(r"\d+(?:[.,]\d+)*", s)}
+    """1,200 in inglese e 1.200 in italiano sono lo stesso numero, 5,9 e 59 no.
+    Un separatore indica le migliaia solo davanti a gruppi di tre cifre."""
+    out = set()
+    for n in re.findall(r"\d+(?:[.,]\d+)*", s):
+        m = re.fullmatch(r"(\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d+))?", n)
+        if m:
+            n = re.sub(r"\D", "", m[1]) + ("." + m[3] if m[3] else "")
+        out.add(n.replace(",", "."))
+    return out
 
 
 def controlla(grezzo, articolo):
