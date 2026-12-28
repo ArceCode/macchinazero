@@ -1,6 +1,6 @@
 {{define "folder-art"}}
 <svg aria-hidden="true" width="0" height="0" class="folder-art">
-  <symbol id="folder" viewBox="0 0 24 20" fill="#282442" shape-rendering="crispEdges">
+  <symbol id="folder" viewBox="0 0 24 20" fill="#182b2b" shape-rendering="crispEdges">
     <path d="M1 1h8v1h1v1h12v1h1v1h1v14H1v-1H0V2h1z"/>
     <path fill="#8ca9df" d="M1 2h7v1h1v1h13v2H1zM1 7h21v10H1z"/>
     <path fill="#d7e6ff" d="M1 2h7v1H2v3H1zM1 7h21v1H2v8H1z"/>
@@ -12,7 +12,7 @@
 {{define "following-icon"}}<svg width="22" height="20" viewBox="0 0 22 20" fill="#92ecc4" aria-hidden="true" shape-rendering="crispEdges">
   <path d="M1 1h16v3h3v3h1v12H5v-3H2v-3H1z" fill="#508f9f"/>
   <path d="M1 1h16v2H3v10H1zM4 4h15v2H6v10H4zM7 7h14v12H7z"/>
-  <path d="M9 10h10v2H9zM9 14h7v2H9z" fill="#24243e"/>
+  <path d="M9 10h10v2H9zM9 14h7v2H9z" fill="#182a29"/>
 </svg>{{end}}
 
 {{define "community-menu"}}
@@ -25,7 +25,7 @@
   </summary>
   <div class="destinations">
     <a href="/"{{if and (not $sub) (or (eq .Path "/") (eq .Path "/new") (eq .Path "/comments") .Story)}} aria-current="true"{{end}}>
-      <img src="/static/computer.svg" width="22" height="20" alt="">Macchina Zero <small>{{t "community_menu.main_feed"}}</small>
+      <img src="/static/mark.svg" width="22" height="20" alt="">{{site}} <small>{{t "community_menu.main_feed"}}</small>
     </a>
     <a href="/following"{{if eq .Path "/following"}} aria-current="page"{{end}}>
       {{template "following-icon" .}}{{t "community_menu.following"}} <small>{{t "community_menu.all_subscriptions"}}</small>

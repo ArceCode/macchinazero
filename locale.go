@@ -69,6 +69,9 @@ func loadCatalog(lang locale) map[string]string {
 	if err = json.Unmarshal(data, &messages); err != nil {
 		panic(err)
 	}
+	for key, message := range messages {
+		messages[key] = branded(message)
+	}
 	return messages
 }
 

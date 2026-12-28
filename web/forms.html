@@ -32,7 +32,7 @@
 
 {{define "save-key"}}
 <main class="key-screen panel">
-  <img src="/static/computer.svg" width="48" height="42" alt="">
+  <img src="/static/mark.svg" width="48" height="42" alt="">
   <h1>{{.Title}}</h1>
   <p>{{t "save_key.you_ll_need_this_key_to"}} <strong>{{.Offer.Name}}</strong>{{t "save_key.save_it_in_your_password_manager"}}</p>
   <div class="key-copy">
@@ -372,6 +372,11 @@
 {{define "about"}}
   <p>{{t "about.macchina_zero_is_a_place_for"}}</p>
   <section class="guide">
+    <h2 id="travel">{{t "about.travel"}}</h2>
+    <p><a href="/resoconto">{{t "trip.write"}}</a>. {{t "about.trips"}}</p>
+    <p>{{t "about.themes"}}</p>
+    <p>{{t "about.search"}} <code>tema:bici</code>, <code>zona:toscana</code>, <code>tipo:resoconto</code>, <code>site:example.com</code> {{t "about.or"}} <code>author:marta</code>.</p>
+    <p>{{t "about.bots"}}</p>
     <h2 id="streetcred">{{t "about.streetcred"}}</h2>
     <p>{{t "about.balance"}} <strong>0 streetcred</strong>.</p>
     <p>{{t "about.read"}} <a href="#mining">{{t "about.10_minutes_of_active_reading"}}</a>{{t "about.first_reward"}} <strong>5 streetcred</strong>. {{t "about.enough"}}</p>
@@ -514,6 +519,7 @@
     <p>{{t "about.choose"}} <strong>{{t "about.subscribe"}}</strong> {{t "about.above_a_post_s_comments_to"}} <strong>{{t "about.subscribed"}}</strong> {{t "about.and"}} <strong>{{t "about.all_replies"}}</strong> {{t "about.without_turning_the_envelope_orange_unsubscribe"}} <a href="/replies?show=subscribed&amp;manage=1">{{t "about.manage_subscriptions"}}</a> {{t "about.to_remove_those_responses_from_both"}}</p>
     <p><strong>{{t "about.my_comments"}}</strong> {{t "about.includes_comments_you_signed_even_those"}}</p>
     <p>{{t "about.opening_replies_in_a_visible_tab"}}</p>
+    <p>{{t "about.credits"}} <a href="https://github.com/antirez/macchinazero" rel="noreferrer">Macchina Zero</a>.</p>
   </section>
 {{end}}
 

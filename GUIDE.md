@@ -1,6 +1,7 @@
-# Macchina Zero guide
+# Guide
 
-Macchina Zero is a link and discussion site for Italy’s hacker community.
+A link, trip report and discussion site about electric travel and cycle touring,
+based on [Macchina Zero](https://github.com/antirez/macchinazero).
 Go serves HTML and embeds all assets, templates and Redis scripts in one binary.
 Redis is the only database. Redigo is the only non-standard Go runtime dependency.
 
@@ -14,40 +15,68 @@ removes the override. Changes apply to open tabs without reloading them.
 The site and offline page follow the device color scheme even without
 JavaScript. When scripts are enabled, `web/theme.js` applies any saved
 override to the page and browser theme color before the stylesheet loads.
-Miniere always uses its own dark theme. The skyline follows the Rome clock.
 
-## Header artwork
+## Name and artwork
 
-The header follows the approximate daylight hours in Rome. Two cached
-scripts load in order in the page head so the sky is drawn before the
-first paint, even on a long thread. While the tab is visible,
-`web/sky.js` normally redraws the sky once a minute. Cloud shapes and
-positions come from the time, so they continue across page loads without
-cookies or server requests. The original sunset SVG stays in place if
-JavaScript or canvas is unavailable.
+The name of the site is a placeholder. To change it
 
-From December 8 through January 6 (Rome time), the same clock adds snow,
-a decorated tree and a strand of lights between street lamps. Adjust
-`decemberStart` and `januaryEnd` in `web/sky.js` to change the dates.
-On the first visit of the season a comet reveals the snowy skyline.
-The browser stores the season's starting year in `mz:christmas` and removes
-it on the first ordinary header after the holidays. The next December
-still gets a fresh entrance if the browser skipped the intervening months.
-Reduced motion or unavailable local storage skips the entrance. At each
-seasonal midnight a shooting star crosses the header for one minute,
-advancing once a second. With reduced motion the star stays still.
+1. edit `siteName` and `siteSlug` in `brand.go`
+2. run `python3 scripts/art.py`, which draws the name in the header, the social
+   image and the card background
+3. rebuild with `make build`
 
-Three events run from 00:00 until 06:00 in Rome. Santa crosses the sky
-on December 25, fireworks light up the new year on January 1 and La Befana
-flies over Rome on January 6. Presents stay under the tree from December 25
-through January 6. Every five-minute window throughout the season has
-a 1 in 1,000 chance of a UFO sighting. The renderer hashes the time so
-all visitors see the same encounters, even across reloads.
+Texts, templates and the web manifest write the name as `{site}`. Colors are
+variables at the top of `web/site.css` and `web/offline.css`. Keep the two dark
+blocks of each file equal (a test compares them). The browser bar colors are
+in `web/layout.html`.
 
-Run `python3 scripts/art.py` to regenerate the header, skyline data, icons,
-social image and card background. Add `--check` to compare the generated
-files byte for byte without writing them. The generator uses the Python
-standard library. Go embeds the checked-in files directly.
+Add `--check` to `scripts/art.py` to compare the generated files byte for byte
+without writing them. The generator uses the Python standard library. Go embeds
+the checked-in files directly.
+
+## Automatic posts
+
+An external script can feed Home with links from RSS and a summary for each.
+Create its account once. Bot accounts have no usable key, so nobody can log in
+as one. They post links only, cannot vote or comment, and carry a BOT badge.
+
+    ./macchinazero -bot notizie
+
+Then pass one JSON object per line on standard input
+
+    ./macchinazero -publish notizie < posts.jsonl
+
+```json
+{"title":"Nuova ciclovia sul Garda","url":"https://example.org/ciclovia","summary":"Aperti 12 km tra...","theme":"bici","zone":"veneto"}
+```
+
+`title`, `url` and `summary` (up to 600 characters) are required. `theme` and
+`zone` are optional codes from `topics.go`. The command answers with one JSON
+object per line, in the same order. Its `status` is
+
+- `published`, with the `id` and `path` of the story
+- `duplicate` when the link was already posted by a bot, or by a member in
+  the last 24 hours. The link is remembered, so later runs skip it too
+- `limit` after 20 automatic posts in 24 hours. Send the link again later
+- `invalid`, with an `error`
+
+Sending the same feed again is safe. The command remembers the latest 50,000
+links. It uses the same REDIS_URL as the server and can run while the server is
+up, for example from cron. The page tells readers that a language model wrote
+the summary. The site itself never fetches the feeds or calls the model.
+
+## Themes, zones and trip reports
+
+Stories can have a theme (`elettrico`, `bici`) and a zone (an Italian region,
+all of Italy or Europe). The lists are in `topics.go`. Add a theme there and its
+`theme.*` text in both locale files. `/tema/bici` lists one theme and
+`/resoconti` lists the trip reports, newest first.
+
+`/resoconto` is a fixed form with route, distance, days, vehicle, stops, costs,
+problems and notes. It publishes an ordinary text story for 4 streetcred.
+Comments, votes and edits on a report stay open for a year (`tripWindow`),
+instead of 14 days for discussions and 24 hours for edits. The same limits are in
+`discussionWindow` in `scripts/front.lua`. Change both.
 
 ## Site language
 
@@ -83,7 +112,7 @@ Submit shortcuts on supporting platforms. The browser controls the launch
 screen. In the installed app, **Refresh app** in the footer reloads the
 current page without signing you out. It asks before discarding a draft.
 
-On platforms that support incoming web shares, choose Macchina Zero in
+On platforms that support incoming web shares, choose the site in
 the system share sheet. A read-only GET to `/share` fills the Home submission
 form with a link and optional title. The shared text may contain the URL.
 It never becomes the story body. Review the fields and submit explicitly.
@@ -97,7 +126,7 @@ The worker never stores visited pages or queues submissions. Clearing site
 data removes the worker until the next online visit.
 
 Public pages include a canonical URL, description, Open Graph and X Card
-tags. The home page describes the site in JSON-LD. Non-anonymous stories
+tags. The home page describes the site in JSON-LD. Stories
 with text also include discussion markup. Forms, personal feeds, errors,
 removed stories and empty pages after page one have no social tags and
 carry a noindex directive.
@@ -132,7 +161,7 @@ reading pages refresh when the header is visible and the version changes.
 Chat checks its own poll, including when the installed app resumes.
 A draft, an open dialog or reading earlier lines defers the refresh.
 Chat and its imported modules use the same release in their URLs so the
-browser can cache them without mixing versions. Editors and Miniere games
+browser can cache them without mixing versions. Editors
 stay on their current version until navigation.
 
     make demo
@@ -173,7 +202,7 @@ recovering the access key revokes all previous sessions.
 For a public instance behind a local TLS proxy, preserve Host, overwrite
 X-Real-IP with the actual client address and keep the Go listener private.
 
-    ./macchinazero -origin https://macchinazero.com -proxy -backers 9
+    ./macchinazero -origin https://example.org -proxy -backers 9
 
 For systemd socket activation, add `-listen systemd` and pass a single Unix
 stream socket. Restrict its permissions to the reverse proxy. The proxy must
@@ -181,7 +210,7 @@ replace X-Real-IP on every request, including requests over this socket.
 
 The www alias redirects to the canonical main site with the path and query
 intact. Route wildcard DNS and TLS to the same proxy to enable community shortcuts.
-For example, apple.macchinazero.com redirects to /s/apple on the canonical
+For example, apple.example.org redirects to /s/apple on the canonical
 origin. Only the canonical host gets a session cookie. Do not log request
 bodies, cookies, pass submissions or sensitive query parameters at the proxy.
 
@@ -191,16 +220,16 @@ Never expose Redis publicly. Keep clocks synchronized. Set a connection limit,
 timeouts and traffic filtering at the proxy. The in-process limiter, short
 guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 
-Allow up to 1,204 KiB of URL-encoded POST data at the proxy on `/submit`,
-`/edit` and `/anonymous`. Allow 512 KiB on `/chat/sync` for multipart image
+Allow up to 1,204 KiB of URL-encoded POST data at the proxy on `/submit`
+and `/edit`, and 64 KiB on `/resoconto`. Allow 512 KiB on `/chat/sync` for multipart image
 messages. Keep chat request bodies in memory at the proxy and disable
 response caching for `/chat/image/`. Keep other routes at 32 KiB. Each four-byte
 Unicode character can require twelve bytes on the wire. The server accepts
 four large or chunked form requests at once, with eight waiting slots.
 The normal 4,000-character comment limit also applies to comment edits.
 
-For a restricted Redis user, allow `HMGET` and `ZMSCORE` on the primary
-before upgrading. Hash-backed body shards also need `HMGET`. The app uses
+For a restricted Redis user, allow `HMGET`, `ZMSCORE` and `ZINTER` on
+the primary before upgrading. Hash-backed body shards also need `HMGET`. The app uses
 these read commands to fetch profiles, reader state and comment bodies in
 batches of up to 256 replies. The stored data format is unchanged.
 
@@ -352,7 +381,7 @@ the designated operator before retiring or demoting that account.
 
 Each operator must review the notice, retention, providers and legal bases
 for the actual installation. Set MZ_PRIVACY_CONTROLLER to the public
-controller name. MZ_PRIVACY_CONFIRMED=1 includes the reviewed legal bases.
+controller name and MZ_PRIVACY_HOST to the hosting provider. MZ_PRIVACY_CONFIRMED=1 includes the reviewed legal bases.
 The notice describes the production logging configuration. Adapt it when
 hosting elsewhere.
 
@@ -439,80 +468,6 @@ Body storage precedes publication. An ambiguous timeout can leave an orphan.
 Never retry an uncertain payment blindly. Use separate standalone Redis
 instances, since the multi-key scripts are not Redis Cluster scripts.
 
-### Miniere multiplayer
-
-The three queues each hold one open group. A waiting player's seat expires
-after eight seconds without a heartbeat. Starting the game, debiting all
-entries and saving the shuffled roster happen atomically. Game snapshots
-last 15 minutes after the last committed move. Online results last two
-minutes and practice results last 90 seconds. A revision
-check protects turn changes and prize payments against retries. The public
-queue endpoint returns only the three occupancy counts.
-
-For compatible binary updates, restart only the web service. Keep the
-systemd socket, Redis and the signing secret in place. SIGTERM ends the
-disposable movement streams promptly while ordinary requests finish.
-The browser reconnects and reads the current turn revision and chat cursor.
-Seats, deadlines, queues and entry charges stay in Redis. No lobby pause
-is needed. Changes to the match format must still read in-flight rooms
-and accept requests from already-open tabs.
-
-Existing game requests update each seat's last contact time in the room.
-At handoff, a player silent for at least ten seconds can be replaced for
-that turn by the next connected teammate. The normal rotation is preserved.
-Without a substitute the scheduled player gets the full 45 seconds. A
-covered turn or a turn with no contact counts as one offline miss. Three
-consecutive offline misses forfeit that seat. Any new contact resets the
-count. Presence updates never extend the room lifetime or advance the board.
-
-For live movement, allow the application Redis user `+publish +subscribe`
-on `&mz:miniere:1:live:*` (substitute the configured key prefix for `mz:`,
-including `test:` in a restricted test database). The reverse proxy must
-honor `X-Accel-Buffering: no` for `POST /miniere/watch`. Each stream uses
-one dedicated Redis connection for up to ten seconds before rechecking the
-session and seat. Up to 48 streams run outside the ordinary request pool.
-The stream relays validated movement, board revisions and chat sequence numbers.
-The normal turn endpoint remains authoritative and clients fall back to
-polling if streaming is unavailable.
-
-Both teams share one chat. `POST /miniere/chat` checks the current seat
-and turn in Redis for both reads and sends. The shooter stays locked
-through the retreat. Each player can send three messages in a burst,
-then one every three seconds. Each message holds up to 160 characters.
-The list `mz:miniere:1:chat:<match-id>` keeps the last 100 messages.
-It expires with the room, two minutes after a result or 15 minutes after
-the last move for an abandoned game. Reading and sending never extend
-these deadlines. Chat text stays out of Pub/Sub and the match history.
-
-Allow the application Redis user `+xadd` on `mz:miniere:1:matches` before
-enabling paid games. The app does not need stream read permissions. Integration
-tests also use `+xrange` on the test prefix.
-
-Each completed online match appends one entry to this untrimmed stream in
-the same Lua operation that pays the winners and updates the leaderboard
-(`mz:miniere:1:elo`, a sorted set). Practice, canceled queues and rooms that
-expire without a result are unrated. No backfill is needed. The stream ID
-gives the finish time. To read a UTC interval as an operator, use inclusive
-Unix milliseconds. For example, to read the first 100 results on 1 January 2027
-UTC, run `XRANGE mz:miniere:1:matches 1798761600000 1798847999999 COUNT 100`.
-Continue using `(last-id` as the exclusive lower bound.
-
-`started` is Unix seconds (0 if unknown). `seed`, `turns`, `reason` and
-`winner` describe the board and outcome (0 Gold, 1 Blue, -1 draw).
-`seats` contains comma-separated `member-number:initial-Elo:delta` triples,
-alternating Gold and Blue. A zero member number means unavailable. Bit 0
-of `out` is the first seat, bit 1 the second and so on. Set bits identify
-forfeited team seats. Watch the stream size as part of normal Redis capacity
-planning. No moves, usernames or session identifiers are logged here.
-
-Elo starts at 1,200 with K = 32. Expected score is
-`1 / (1 + 10 ^ ((opposing mean - own mean) / 400))`. We round K times
-the difference between actual and expected scores to the nearest integer.
-The actual score is 1, 0.5 or 0 for a win, draw or loss. A player who forfeits
-scores 0 regardless of their team's result. Expectations use pre-match
-ratings, and changes apply to the latest rating even if a player left and
-started another match.
-
 ### Private streetcred history
 
 The account page shows the three most recent changes. Open
@@ -524,7 +479,6 @@ withdrawing or expiring a proposal returns the held amount.
 The Lua script changing a balance prepends the actual signed amount, resulting
 balance, time, reason and a short reference to a capped Redis list per account.
 A sequence orders changes within one second. Upvote rewards omit the voter.
-Anonymous charges record the UTC day without a post reference.
 History starts at rollout. Direct administrative edits outside the app
 bypass this log. Keep it private when handling backups or retiring accounts.
 
@@ -542,7 +496,7 @@ sorted-set writer on the new database. Fix forward once writes resume.
 The account hash holds one cumulative `spent` counter. Final charges increase
 it in the same Redis script as the payment. Votes count at settlement and
 proposal holds count when the community opens. Transfers include the fee.
-Anonymous posts, refunds, free actions and incoming payments add nothing.
+Refunds, free actions and incoming payments add nothing.
 Existing totals stay unchanged because subtracting old pass charges could
 identify buyers. Deleting content doesn't undo its cost. Loading a profile
 never reads transaction history.
@@ -561,7 +515,7 @@ to members.
 ## Home chat
 
 Set `MZ_CHAT_REDIS` to a separate, private Redis socket to enable
-`/chat` and the Home speech bubble. The site and Miniere do not depend
+`/chat` and the Home speech bubble. The site does not depend
 on the chat instance. Only `-demo` falls back to the main database.
 Use a dedicated memory-only instance with no TCP listener, no replication,
 no snapshots or AOF, no slow log and no backups. For example, with a
@@ -652,7 +606,8 @@ or dropping it from history leaves a plain mention. No quote is stored.
 
 ## Reading and syndication
 
-Search accepts a single title word. Focus the empty field to choose a filter,
+Search finds stories with all the title words entered (up to eight terms). It
+combines them with `site:`, `author:`, `tema:`, `zona:` and `tipo:resoconto`. Focus the empty field to choose a filter,
 or type one directly. Use one filter at a time.
 
 - `site:example.com` matches the submitted URL only. Case, ports and a
@@ -665,7 +620,7 @@ Under `/account#story-links`, choose whether a title opens the article
 beside the title links to the article. Text stories always lead to the discussion.
 The source address and Open button on a discussion always lead to the article.
 **Open external links in** controls whether articles on other sites open
-in the same tab (the default) or a new tab. Macchina Zero links always
+in the same tab (the default) or a new tab. the site links always
 stay in the current tab.
 
 Just posted gives the two newest submissions up to ten minutes of extra
@@ -928,13 +883,13 @@ and deletes their private cases. Public card entries omit the recipient.
 
 Yellow cards expire individually after 90 days. Three in one scope become an
 automatic seven-day ban. A direct red can be timed or permanent. Home bans
-cover every community and Miniere. Staff cannot sanction themselves. Refer
+cover every community. Staff cannot sanction themselves. Refer
 local staff conduct to Home moderators and Home admin conduct to Home
 founders. Remove a Home founder through the existing governance process.
 Confirmation expires in ten minutes. A different moderator reviews appeals.
 Even a permanent ban allows reading, account management, privacy reports
 and appeals under **Account → My moderation notices**. A Home ban stops
-streetcred mining, removes waiting Miniere seats and forfeits active ones.
+streetcred mining.
 
 The public log records the moderator, hour, category, action and duration.
 Keep personal details out of custom reasons. Only the member and authorized
@@ -958,7 +913,7 @@ and can be proposed again under the new rule. Once upgraded, use a
 compatible build for rollback. Older builds use historical credits as
 voting rights and cannot read the new admin ballots.
 
-All submissions publish immediately, including anonymous stories and comments.
+All submissions publish immediately.
 A comment costs 1 streetcred. A named story costs 4 for up to 5,000
 characters, 6 up to 20,000, 8 up to 50,000 and 10 up to 100,000.
 A URL in the URL field limits accompanying text to 5,000 characters.
@@ -967,7 +922,7 @@ normalizing line breaks and trimming surrounding whitespace. The server
 recalculates the price. A missing or mismatched quote for an increase
 returns the draft for confirmation. On edits the author pays only the
 difference above the highest tier already paid, stored in `story_paid`.
-Shortening gives no refund. Anonymous posting stays at 12.
+Shortening gives no refund.
 
 Within each community, including Home, submitting the same URL within
 24 hours opens the existing discussion for free. No vote or comment is
@@ -1008,7 +963,7 @@ Older votes without a recorded price are refunded at their original cost of 2.
 
 Each voter can reward the same author twice per UTC day across stories and
 comments. Once the voter reaches that limit, further votes still affect the
-score but do not advance rewards. Anonymous stories and comments earn nothing. Each
+score but do not advance rewards. Each
 qualifying comment upvote pays 1 streetcred.
 
 A named story earns 1 streetcred for each of the first four qualifying
@@ -1124,33 +1079,9 @@ the reported text and any story title and URL. Check the provider’s
 retention policy before enabling it. Model labels are advisory. Only a
 moderator can hide content or dismiss a report.
 
-### Anonymous posting
-
-Signed-in members can post a story, comment or reply for 12 streetcred total.
-The publish script checks the same cooldowns and daily limits as a named
-post, debits the member and publishes under a fresh random alias. The item
-stores only the alias as author. The private receipt omits the item ID,
-alias and time of day. Public spending and publication counts stay unchanged.
-
-Anonymous posts have no author controls, rewards or inbox. Replies to named
-parents still reach those authors. The server sees the account during
-publication. Activity records, transaction order, persistence logs, timing
-and writing style can identify a person.
-
-Pass sales have ended. Previously issued passes remain redeemable once
-until their original 30-day expiry at `/anonymous` (optionally with
-`?sub=name`) or `/anonymous/comment?parent=ID`. These legacy routes ignore
-the session and never charge again. The old receipt links to redemption
-until expiry. Anonymous activity advances the mining clock to the start
-of the UTC day if it was earlier.
-
-An older release cannot read the new `anonymous` receipts and may publish
-a new form under a real name. After enabling writes, keep the byline
-validation and receipt decoder in any rollback build.
-
 ## Product defaults
 
-New accounts on macchinazero.com start with 0 streetcred. Members earn
+New accounts start with 0 streetcred. Members earn
 their first 5 streetcred after ten minutes of active reading while signed
 in and can spend them as soon as the server accepts the proof.
 
@@ -1191,13 +1122,13 @@ and story RSS feeds. On upgrade, the server removes legacy duplicates from
 those indexes before serving requests. Each community keeps its own stories,
 pins and rankings. Following combines the latest stories from up to 32
 subscriptions. After the first subscription, Communities opens a menu with
-Macchina Zero, Following, the member’s subscriptions and a link to the
+Home, Following, the member’s subscriptions and a link to the
 public directory. Unlisted communities stay in the menu. Search spans all
 communities. Each Comments tab and its RSS feed stay within that community.
 
 On a community page or in one of its discussions, Top, New, Comments and
 Submit stay in that community. The masthead returns to Home. The submission
-URL carries the destination through login and anonymous posting. Stop older
+URL carries the destination through login. Stop older
 writers before upgrading. At startup the server partitions the old site-wide
 Comments index once, in batches of 128, leaving only Home comments in it.
 

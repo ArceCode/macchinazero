@@ -29,5 +29,5 @@ while [ ! -S "$REDIS_URL" ]; do
 done
 addr="127.0.0.1:${PORT:-8080}"
 printf 'Disposable demo. Sign in as operator with this temporary access key\n'
-"$dir/mz" -demo -founder operator
+"$dir/mz" -demo -lang it -founder operator
 "$dir/mz" -demo -listen "$addr" -origin "http://$addr"

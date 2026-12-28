@@ -616,26 +616,14 @@ func TestMasthead(t *testing.T) {
 	a, err := newApp(testStore(t), "https://example.test")
 	must(t, err)
 	page := getPage(t, a, "/", 200, nil).Body.String()
-	// Both scripts must run before the browser reaches the masthead.
-	// A module or a deferred script lets the fallback sunset paint first.
-	head, body, found := strings.Cut(page, "</head>")
-	scripts := regexp.MustCompile(`<script src="/static/landscape\.js\?v=\d+"></script>\s*<script src="/static/sky\.js\?v=\d+"></script>`)
-	if !found || !scripts.MatchString(head) {
-		t.Fatal("expected synchronous artwork and renderer scripts in the head")
+	if !strings.Contains(page, `src="/static/logo.svg"`) || !strings.Contains(page, `alt="`+siteName+`"`) || logoWidth < 30 {
+		t.Fatal("missing wordmark")
 	}
-	for _, file := range []string{"landscape.js", "sky.js"} {
-		w := getPage(t, a, "/static/"+file, 200, nil)
-		if !strings.Contains(w.Header().Get("Content-Type"), "javascript") || w.Body.Len() == 0 {
-			t.Errorf("unusable sky script %s", file)
-		}
-	}
-	_, after, found := strings.Cut(body, `class="brand"`)
-	if !found || !strings.Contains(after, `<canvas aria-hidden="true"`) {
-		t.Fatal("the wordmark must be measurable before the sky is drawn")
-	}
+	getPage(t, a, "/static/logo.svg", 200, nil)
+	getPage(t, a, "/static/mark.svg", 200, nil)
 	css := getPage(t, a, "/static/site.css", 200, nil).Body.String()
 	if !strings.Contains(css, "/static/sky.svg") {
-		t.Fatal("missing static sky fallback")
+		t.Fatal("missing header artwork")
 	}
 	getPage(t, a, "/static/sky.svg", 200, nil)
 }
@@ -652,8 +640,8 @@ func TestEarlyTheme(t *testing.T) {
 	}
 	for _, tag := range []string{
 		`<meta name="color-scheme" content="light dark">`,
-		`<meta name="theme-color" content="#e7e6f0" media="(prefers-color-scheme: light)">`,
-		`<meta name="theme-color" content="#14151d" media="(prefers-color-scheme: dark)">`,
+		`<meta name="theme-color" content="#dceae9" media="(prefers-color-scheme: light)">`,
+		`<meta name="theme-color" content="#101717" media="(prefers-color-scheme: dark)">`,
 	} {
 		if !strings.Contains(meta, tag) {
 			t.Errorf("missing system theme fallback %s", tag)
@@ -697,8 +685,8 @@ function page(saved, dark, {blocked, staticMedia} = {}) {
   if (staticMedia) delete media.addEventListener;
   if (dark === undefined) delete window.matchMedia;
   const root = {dataset:{}}, scheme = {content:"light dark"};
-  const color = {content:"#e7e6f0", media:"(prefers-color-scheme: light)", removeAttribute(name){delete this[name]}};
-  const darkColor = {content:"#14151d", remove(){this.removed=true}};
+  const color = {content:"#dceae9", media:"(prefers-color-scheme: light)", removeAttribute(name){delete this[name]}};
+  const darkColor = {content:"#101717", remove(){this.removed=true}};
   const document = {documentElement:root, querySelector:()=>scheme, querySelectorAll:()=>[color,darkColor]};
   const localStorage = {
     getItem(){ if(blocked) throw Error(); return saved; },
@@ -715,7 +703,7 @@ function page(saved, dark, {blocked, staticMedia} = {}) {
       assert.equal(scheme.content,resolved);
       assert.equal(color.media,undefined);
       assert.equal(darkColor.removed,true);
-      assert.equal(color.content,resolved==="dark"?"#14151d":"#e7e6f0");
+      assert.equal(color.content,resolved==="dark"?"#101717":"#dceae9");
     },
     system(dark){media.matches=dark;media.change()},
     choose(mode){theme.select(mode);if(!blocked)assert.equal(saved,mode==="system"?null:mode)},

@@ -52,8 +52,12 @@ func (l locale) scripts() (map[string][]byte, error) {
 
 func (l locale) manifest() ([]byte, error) {
 	src, err := files.ReadFile("web/site.webmanifest")
-	if err != nil || l != italian {
-		return src, err
+	if err != nil {
+		return nil, err
+	}
+	src = []byte(branded(string(src)))
+	if l != italian {
+		return src, nil
 	}
 	var manifest map[string]json.RawMessage
 	if err = json.Unmarshal(src, &manifest); err != nil {

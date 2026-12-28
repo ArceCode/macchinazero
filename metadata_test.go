@@ -79,7 +79,7 @@ func TestSocialPreviews(t *testing.T) {
 	if ld.Text != it.Text || ld.URL != a.origin+it.Permalink() {
 		t.Fatal(ld)
 	}
-	if !strings.Contains(head("/s/retro?show=new"), `property="og:title" content="New · /retro · Macchina Zero"`) {
+	if !strings.Contains(head("/s/retro?show=new"), `property="og:title" content="New · /retro · `+siteName+`"`) {
 		t.Error("incorrect title for the community feed")
 	}
 	for _, path := range []string{"/login", "/search?q=inside", "/s/nonexistent", "/submit"} {
@@ -149,9 +149,9 @@ func TestHomeSearchSnippet(t *testing.T) {
 	}
 	home := getPage(t, a, "/", 200, nil).Body.String()
 	for _, want := range []string{
-		`<title>Top · Macchina Zero</title>`,
-		`name="description" content="News and discussion from Italy’s hacker community."`,
-		`property="og:title" content="Macchina Zero"`,
+		`<title>Top · ` + siteName + `</title>`,
+		`name="description" content="Electric travel and cycle touring: news, trip reports and discussion."`,
+		`property="og:title" content="` + siteName + `"`,
 		`<div class="fresh just-posted" data-nosnippet>`,
 		`<div class="story-main" data-nosnippet>`,
 	} {

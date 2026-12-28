@@ -36,9 +36,9 @@ func (p *page) Feeds() []alternate {
 			}
 		}
 		return []alternate{
-			{"Macchina Zero · " + p.lang.text("title.new"), p.origin + "/rss"},
-			{"Macchina Zero · " + p.lang.text("title.top"), p.origin + "/top/rss"},
-			{"Macchina Zero · " + p.lang.text("title.comments"), p.origin + "/comments/rss"},
+			{siteName + " · " + p.lang.text("title.new"), p.origin + "/rss"},
+			{siteName + " · " + p.lang.text("title.top"), p.origin + "/top/rss"},
+			{siteName + " · " + p.lang.text("title.comments"), p.origin + "/comments/rss"},
 		}
 	}
 	return nil
@@ -218,7 +218,7 @@ func (q *request) buildRSS(path, key string) (*rssDocument, error) {
 	}
 	feed := &rssDocument{
 		Version: "2.0", Atom: "http://www.w3.org/2005/Atom", DC: "http://purl.org/dc/elements/1.1/",
-		Title: "Macchina Zero · " + title, Link: q.origin + pageURL,
+		Title: siteName + " · " + title, Link: q.origin + pageURL,
 		Description: q.lang.text("meta.on", title), Language: q.lang.code(), Self: rssSelf{q.origin + path, "self", "application/rss+xml"},
 	}
 	feed.Image = rssImage{q.origin + "/static/rss.png", feed.Title, feed.Link, 96, 96}
@@ -294,17 +294,17 @@ func (q *request) opml() error {
 	if err := p.subscriptions(); err != nil {
 		return err
 	}
-	doc := opmlDocument{Version: "2.0", Title: "Macchina Zero · " + q.lang.text("title.following")}
+	doc := opmlDocument{Version: "2.0", Title: siteName + " · " + q.lang.text("title.following")}
 	for _, name := range p.Followed {
 		base := q.origin + "/s/" + name
-		doc.Feeds = append(doc.Feeds, opmlFeed{"rss", "Macchina Zero · " + communityLabel(name), base + "/rss", base})
+		doc.Feeds = append(doc.Feeds, opmlFeed{"rss", siteName + " · " + communityLabel(name), base + "/rss", base})
 	}
 	data, err := xml.Marshal(doc)
 	if err != nil {
 		return err
 	}
 	q.w.Header().Set("Content-Type", "text/x-opml; charset=utf-8")
-	q.w.Header().Set("Content-Disposition", `attachment; filename="macchinazero.opml"`)
+	q.w.Header().Set("Content-Disposition", `attachment; filename="`+siteSlug+`.opml"`)
 	_, err = q.w.Write(append([]byte(xml.Header), data...))
 	return err
 }

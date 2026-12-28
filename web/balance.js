@@ -1,4 +1,4 @@
-// Shared by the discussion pages and Miniere. Only exchange server snapshots,
+// Shared by the discussion pages. Only exchange server snapshots,
 // never deltas. A late reply must not roll back a newer transaction.
 function trackBalance(counter, changed) {
   let current = {balance:+counter.textContent, tx:+counter.dataset.tx, held:+counter.dataset.held};

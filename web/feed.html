@@ -161,12 +161,12 @@
 {{end}}
 
 {{define "topic-bar"}}
-  <nav class="bar topic-bar" aria-label="{{t "topics.label"}}">
+  <div role="navigation" class="bar topic-bar" aria-label="{{t "topics.label"}}">
     <a href="/"{{if not .Filter}} aria-current="page"{{end}}>{{t "topics.all"}}</a>
     {{range .Themes}}<a href="/tema/{{.}}"{{if eq $.Filter (print "theme:" .)}} aria-current="page"{{end}}>{{theme .}}</a>{{end}}
     <a href="/resoconti"{{if eq .Filter "trips"}} aria-current="page"{{end}}>{{t "title.trips"}}</a>
     <a class="write-trip" href="/resoconto">{{t "trip.write"}}</a>
-  </nav>
+  </div>
 {{end}}
 
 {{define "topic-tags"}}

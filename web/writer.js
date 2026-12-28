@@ -142,7 +142,7 @@ function drafts(form, open, close) {
     const source = [draft.title && '# ' + draft.title, draft.url, draft.text].filter(Boolean).join('\n\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([source], {type:'text/markdown;charset=utf-8'}));
-    link.download = 'macchinazero.md';
+    link.download = 'post.md';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
   }

@@ -840,7 +840,7 @@ async function save() {
     }
     const a=child(document.body,'a');
     a.href=URL.createObjectURL(new Blob([out.join('\n')+'\n'],{type:'text/plain;charset=utf-8'}));
-    a.download='macchinazero-home-'+new Date().toISOString().slice(0,16).replace(/:/g,'')+'.txt';
+    a.download='chat-home-'+new Date().toISOString().slice(0,16).replace(/:/g,'')+'.txt';
     a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   } catch (e) {error(e.message);}
   finally {saving=false;button.disabled=stopped;}

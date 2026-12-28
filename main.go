@@ -1,4 +1,5 @@
-// Macchina Zero is a server-rendered news and discussion site backed by Redis.
+// A server-rendered travel news and discussion site backed by Redis.
+// It is based on Macchina Zero, https://github.com/antirez/macchinazero.
 package main
 
 import (
@@ -24,6 +25,7 @@ type app struct {
 	operator   string
 	Controller string
 	Confirmed  bool
+	Host       string // Hosting provider named in the privacy notice.
 	mirror     bool
 	*store
 	origin   string
@@ -197,6 +199,7 @@ func main() {
 	}
 	a.operator = os.Getenv("MZ_PRIVACY_OPERATOR")
 	a.Controller = os.Getenv("MZ_PRIVACY_CONTROLLER")
+	a.Host = os.Getenv("MZ_PRIVACY_HOST")
 	a.Confirmed = os.Getenv("MZ_PRIVACY_CONFIRMED") == "1"
 	if a.operator != "" && !username.MatchString(a.operator) {
 		log.Fatal("invalid privacy operator")
@@ -313,7 +316,7 @@ func main() {
 		}
 		close(done)
 	}()
-	log.Printf("Macchina Zero on %s (listening on %s)", a.origin, *addr)
+	log.Printf("%s on %s (listening on %s)", siteName, a.origin, *addr)
 	if err := srv.Serve(listener); err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

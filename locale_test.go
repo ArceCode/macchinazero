@@ -187,7 +187,7 @@ func TestLanguageSurfaces(t *testing.T) {
 		}
 		return body
 	}
-	home := check("/", 200, "it", `lang="it"`, `property="og:locale" content="it_IT"`, `"inLanguage":"it"`, "Notizie e discussioni dalla comunità hacker italiana.", `&amp;lang=it`, "Recenti")
+	home := check("/", 200, "it", `lang="it"`, `property="og:locale" content="it_IT"`, `"inLanguage":"it"`, "Viaggi in elettrico e cicloturismo: notizie, resoconti e discussioni.", `&amp;lang=it`, "Recenti")
 	// Both pickers use the rendered labels for the current theme and its tooltip.
 	for _, label := range []string{`aria-label="Tema"`, "Sistema</button>", "Chiaro</button>", "Scuro</button>"} {
 		if strings.Count(home, label) != 2 {
@@ -195,7 +195,7 @@ func TestLanguageSurfaces(t *testing.T) {
 		}
 	}
 	// Three strings matching UI, JS and validation messages are user content here.
-	check(story.Permalink(), 200, "it", `<title>Save · Macchina Zero</title>`, "Link copied", "Page not found.", "Rispondi", "Comprimi conversazione", "Accedi per votare a favore", "1 commento")
+	check(story.Permalink(), 200, "it", `<title>Save · `+siteName+`</title>`, "Link copied", "Page not found.", "Rispondi", "Comprimi conversazione", "Accedi per votare a favore", "1 commento")
 	check("/rss", 200, "it", "<language>it</language>", "Ultimi post", "<title>Save</title>")
 	check("/comments/rss", 200, "it", "Ultimi commenti", "writer su Save")
 	check("/sw.js", 200, "it", "Sei offline", "Riprova")
@@ -204,14 +204,14 @@ func TestLanguageSurfaces(t *testing.T) {
 	check("/static/controls.js", 200, "en", "Expand branch", "Report story")
 	check("/static/preview.js?lang=it", 200, "it", "writer.js?v=", "&lang=it", "Anteprima in tempo reale")
 	check("/static/avatar.js?lang=it", 200, "it", "pixel.js?v=", "&lang=it", "Modifica avatar")
-	check("/search", 200, "it", "Cerca per parola chiave", "<code>site:</code>Post da un sito", "<code>author:</code>Post di un utente")
+	check("/search", 200, "it", "Cerca per parole", "<code>site:</code>Post da un sito", "<code>author:</code>Post di un utente")
 	check("/search?q=site:", 400, "it", "Inserisci un dominio come site:example.com")
 	check("/search?q=author:", 400, "it", "Inserisci un nome utente come author:marta")
 	check("/search?q=author:writer", 200, "it", "Save", "1 commento")
 	check("/u/writer?show=stories", 200, "it", "Post di writer", "Mostra tutto", "Save")
 	check("/u/writer?show=comments", 200, "it", "Commenti di writer", "Page not found.")
 	check("/about", 200, "it", "Solo i fondatori della Home possono unire post di community diverse")
-	check("/privacy", 200, "it", "24 dicembre 2026")
+	check("/privacy", 200, "it", "28 dicembre 2026")
 	check("/item/999999", 404, "it", "Pagina non trovata.")
 	if got := italian.problem("Not enough streetcred."); got != "Non hai abbastanza streetcred." {
 		t.Fatal(got)

@@ -588,7 +588,7 @@ func TestDemo(t *testing.T) {
 	must(t, err)
 	stories, err := db.items(ids, "")
 	must(t, err)
-	if len(stories) != 7 {
+	if len(stories) != 9 {
 		t.Fatalf("demo seeded %d Home stories", len(stories))
 	}
 	for i, it := range stories {

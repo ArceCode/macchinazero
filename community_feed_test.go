@@ -58,7 +58,7 @@ func TestCommunityNavigation(t *testing.T) {
 				!strings.Contains(head, `href="/admins?sub=music"`) ||
 				!strings.Contains(html, `>Jazz</a>`) ||
 				!strings.Contains(head, `href="/modlog?sub=music"`) ||
-				!strings.Contains(head, `<title>Jazz · Macchina Zero</title>`) ||
+				!strings.Contains(head, `<title>Jazz · `+siteName+`</title>`) ||
 				strings.Contains(html, `class="tag" href="/s/music"`) {
 				t.Errorf("%s: discussion lost its community banner or story title", path)
 			}

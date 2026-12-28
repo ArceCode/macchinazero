@@ -8,6 +8,7 @@
   <p>{{t "privacy.your_username_join_date_posts_comments"}}</p>
   <p>{{t "privacy.when_someone_shares_a_link_other"}}</p>
   <p>{{t "privacy.incoming"}}</p>
+  <p>{{t "privacy.bots"}}</p>
   <p>{{t "privacy.your_browser_previews_comment_edits_locally"}}</p>
   <p>{{t "privacy.when_you_expand_the_story_editor"}}</p>
   <p>{{t "privacy.your_profile_shows_a_streetcred_spending"}}</p>
@@ -46,7 +47,8 @@
   <p><a href="/account/delete">{{t "privacy.delete_account"}}</a> {{t "privacy.revokes_sign_in_and_recovery_immediately"}}</p>
   <p>{{t "privacy.account_records_and_published_contributions_generally"}}</p>
   <p>{{t "privacy.retention_markers"}}</p>
-  {{if .Mirrored}}<p>{{t "privacy.hetzner_hosts_the_service_encrypted_backups"}}</p>{{end}}
+  {{with .Host}}<p>{{.}} {{t "privacy.host"}}</p>{{end}}
+  {{if .Mirrored}}<p>{{t "privacy.mirrored_backups"}}</p>{{else}}<p>{{t "privacy.backups"}}</p>{{end}}
 
   <h2>{{t "privacy.changes"}}</h2>
   <p>{{t "privacy.updates"}}</p>

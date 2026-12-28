@@ -24,7 +24,7 @@
 #avatar-editor .palettes button {padding:8px 12px}
 .inks {display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
 #avatar-editor .inks button {padding:0;line-height:0;position:relative;box-shadow:none}
-.inks canvas {display:block;width:100%;height:auto;outline:1px solid #19163c22}
+.inks canvas {display:block;width:100%;height:auto;outline:1px solid #0b1e1e22}
 .inks [aria-pressed=true]:after {content:"";position:absolute;inset:2px;border:2px solid white;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1px #111}
 .inks button:hover canvas {outline:2px solid var(--active)}
 .art-sources {margin-top:16px}

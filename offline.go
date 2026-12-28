@@ -16,8 +16,8 @@ var offlineCSS string
 //go:embed web/logo.svg
 var offlineLogo string
 
-//go:embed web/computer.svg
-var offlineComputer string
+//go:embed web/mark.svg
+var offlineMark string
 
 // Bundle a single public document with the worker. The browser updates both
 // together and can render it without a network request or a separate cache.
@@ -25,10 +25,10 @@ func serviceWorker(pages *template.Template, lang locale) ([]byte, error) {
 	const retry = `document.querySelector('button').onclick = () => location.reload();`
 	var page, worker bytes.Buffer
 	err := pages.ExecuteTemplate(&page, "offline", struct {
-		Logo, Computer template.HTML
-		Style          template.CSS
-		Retry          template.JS
-	}{template.HTML(offlineLogo), template.HTML(offlineComputer), template.CSS(offlineCSS), retry})
+		Logo, Mark template.HTML
+		Style      template.CSS
+		Retry      template.JS
+	}{template.HTML(offlineLogo), template.HTML(offlineMark), template.CSS(offlineCSS), retry})
 	if err != nil {
 		return nil, err
 	}

@@ -24,7 +24,7 @@ func (s *store) seed() error {
 			return err
 		}
 	}
-	for i, sub := range []string{"systems", "hardware", "italy", "apple", "science", "retro", "design", "opensource"} {
+	for i, sub := range []string{"cicloturismo", "gravel", "elettriche", "camper", "cammini"} {
 		for j, op := range []string{"propose", "back", "back"} {
 			if _, err := s.run(communities, op, now-15*86400, names[i+j], sub, 2); err != nil {
 				return err
@@ -34,36 +34,37 @@ func (s *store) seed() error {
 	stories := []struct {
 		title, link, sub, text string
 		score, ago             int
+		topics
 	}{
-		{"Redis internals, one data structure at a time", "https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/", "", "", 128, 73},
-		{"A tour of the Olivetti design archive", "https://www.archiviostoricolivetti.it/", "design", "", 94, 49},
-		{"Show MZ: A homebrew computer built around the 6502", "", "", "I built a small 6502 machine on a breadboard over the winter. It boots into a monitor and can load a program over serial. The hardest part was finding a bad connection on the address bus. What would you build next?", 76, 116},
-		{"The Italian public software catalogue", "https://developers.italia.it/en/software", "", "", 57, 38},
-		{"Ask MZ: What are you hacking on this weekend?", "", "", "Links, half-finished experiments and stories of things that didn’t work are welcome.", 63, 147},
-		{"How SQLite stores a database in a single file", "https://www.sqlite.org/fileformat.html", "systems", "", 87, 312},
-		{"An illustrated guide to the Commodore 64 memory map", "https://www.c64-wiki.com/wiki/Memory_Map", "", "", 42, 105},
-		{"Mapping the night sky with Gaia’s public data", "https://gea.esac.esa.int/archive/", "science", "", 39, 133},
-		{"Writing a small operating system in 1,000 lines", "https://operating-system-in-1000-lines.vercel.app/en/", "systems", "", 34, 122},
-		{"Restoring the first Macintosh, one capacitor at a time", "", "apple", "I found an early compact Mac in a repair shop outside Bologna. Has anyone here repaired the analogue board?", 29, 124},
-		{"A visual history of the Milan metro map", "https://www.metromilano.it/", "italy", "", 17, 86},
-		{"Go’s memory model", "https://go.dev/ref/mem", "systems", "", 11, 156},
-		{"Building a digital archive of Italian radio", "", "retro", "Which formats would you use for storing recordings and searchable transcripts?", 8, 180},
-		{"The Apollo guidance computer source code", "https://github.com/chrislgarry/Apollo-11", "", "", 5, 210},
-		{"Ask MZ: Which small tools have stayed with you for a decade?", "", "", "I keep coming back to awk and a handful of shell scripts. What has survived your last few changes of hardware?", 1, 9},
+		{"La nuova ciclovia del Garda apre altri dieci chilometri", "https://example.org/ciclovia-garda", "", "", 128, 73, topics{"bici", "veneto", false}},
+		{"Colonnine in autostrada: quante sono e dove", "https://example.org/colonnine-autostrada", "", "", 94, 49, topics{"elettrico", "italia", false}},
+		{"Roma-Palermo con un’elettrica da 50 kWh", "", "", "**Percorso:** Roma – Napoli – Villa San Giovanni – Palermo\n\n**Distanza:** 930 km\n\n**Giorni:** 2\n\n## Soste\nCassino, 25 minuti. Lagonegro, 40 minuti. Villa San Giovanni, 30 minuti prima del traghetto.\n\n## Costi\nRicariche 74 euro, traghetto 42 euro.\n\n## Problemi\nUna colonnina fuori servizio a Lagonegro.", 76, 116, topics{"elettrico", "sicilia", true}},
+		{"La mappa ufficiale delle ciclovie turistiche", "https://example.org/mappa-ciclovie", "", "", 57, 38, topics{"bici", "italia", false}},
+		{"Dove andate questo fine settimana?", "", "", "Percorsi, idee a metà e gite finite male sono tutti benvenuti.", 63, 147, topics{"", "", false}},
+		{"Bici in treno: le regole regione per regione", "https://example.org/bici-treno", "cicloturismo", "", 87, 312, topics{"bici", "italia", false}},
+		{"Come leggere una curva di ricarica", "https://example.org/curva-ricarica", "", "", 42, 105, topics{"elettrico", "", false}},
+		{"La Via Francigena in gravel, tappa per tappa", "https://example.org/francigena-gravel", "gravel", "", 39, 133, topics{"bici", "toscana", false}},
+		{"Traghetti e auto elettriche: cosa chiedono le compagnie", "https://example.org/traghetti", "elettriche", "", 34, 122, topics{"elettrico", "sardegna", false}},
+		{"Borse da telaio: quali avete tenuto dopo un anno?", "", "gravel", "Le mie si sono consumate sulle cuciture. Cosa usate per i viaggi di una settimana?", 29, 124, topics{"bici", "", false}},
+		{"Il Passo dello Stelvio chiuso alle auto per un giorno", "https://example.org/stelvio", "", "", 17, 86, topics{"bici", "lombardia", false}},
+		{"Prese industriali nei campeggi: la guida agli adattatori", "https://example.org/adattatori", "elettriche", "", 11, 156, topics{"elettrico", "europa", false}},
+		{"Alberghi con deposito bici in Puglia", "", "cicloturismo", "Cerco posti con una stanza chiusa per le bici tra Bari e Lecce. Avete indirizzi provati?", 8, 180, topics{"bici", "puglia", false}},
+		{"Quanto si consuma davvero in salita", "https://example.org/consumi-salita", "", "", 5, 210, topics{"elettrico", "", false}},
+		{"Quale attrezzo portate sempre?", "", "", "Io torno sempre allo smagliacatena e a due metri di nastro. Cosa vi ha salvato il viaggio?", 1, 9, topics{"bici", "", false}},
 	}
 	replies := []string{
-		"The most interesting part for me was how much the layout changes once the data stops fitting in cache.",
-		"I ran a small test on my laptop and found the same thing. Even the order of the fields made a measurable difference.",
-		"Did you pin the benchmark to one core? The efficiency cores can make those numbers quite noisy.",
-		"Yes. I also kept the input fixed between runs and checked the distribution instead of taking the fastest run.",
-		"I would love a follow-up that looks at the trade-offs on a machine with very little memory.",
-		"There is a useful historical parallel in the way the early home computers shared memory between the CPU and the display.",
-		"Something I learned the hard way: start with a trace of a real workload. My synthetic test was mostly measuring the allocator.",
-		"Is there a local meetup where we could try this together? I’m in Turin and can bring hardware.",
-		"There’s a group meeting in Bologna next month. We usually leave a few tables open for projects.",
-		"Please write up the results if you do. A short list of the mistakes would be especially helpful.",
-		"One small addition to the discussion above. A cold start and a steady workload can give completely different answers.",
-		"I came back to this after trying it on an old laptop. The simpler solution really does hold up.",
+		"Fatto la settimana scorsa. Il tratto lungo il lago è bello, ma nel weekend c’è molta gente.",
+		"Ho provato anch’io lo stesso percorso e mi torna. Il vento contrario cambia più del dislivello.",
+		"Con quale temperatura? In inverno i tempi di ricarica si allungano parecchio.",
+		"Circa otto gradi. Ho scaldato la batteria prima di arrivare e ha aiutato.",
+		"Sarebbe utile lo stesso racconto con i bambini a bordo e soste più lunghe.",
+		"Attenzione al cantiere dopo il ponte: la deviazione è segnalata solo in una direzione.",
+		"Una cosa imparata a mie spese: avere sempre un’alternativa a venti chilometri.",
+		"Qualcuno di Torino vuole provarlo insieme a maggio?",
+		"Il bar della stazione ha una pompa e le chiavi. Gentilissimi.",
+		"Se lo rifai, scrivi i costi: sono la parte che non si trova mai.",
+		"Piccola aggiunta: il traghetto della sera costa meno e c’è più posto per le bici.",
+		"Tornato oggi. La soluzione più semplice regge benissimo.",
 	}
 	// Replay in timestamp order so publication cursors and New agree.
 	type event struct {
@@ -86,7 +87,7 @@ func (s *store) seed() error {
 		i, j := event.story, event.reply
 		if j < 0 {
 			story := stories[i]
-			it := &item{Sub: story.sub, content: content{story.title, story.link, story.text}}
+			it := &item{Sub: story.sub, topics: story.topics, content: content{story.title, story.link, story.text}}
 			if _, err := s.insert(it, names[i%len(names)], "", "", event.at); err != nil {
 				return err
 			}

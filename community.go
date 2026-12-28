@@ -28,7 +28,7 @@ const (
 // The same rules gate the invitation and the paid operation.
 func validCommunity(name string) bool {
 	switch name {
-	case "www", "admin", "api", "static", "mail", "support", "root", "help", "login", "account", "submit", "macchinazero":
+	case "www", "admin", "api", "static", "mail", "support", "root", "help", "login", "account", "submit", siteSlug, "macchinazero":
 		return false
 	}
 	return communityName.MatchString(name)

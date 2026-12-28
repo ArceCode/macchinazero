@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"fmt"
 	"html/template"
 	"net/url"
 	"strings"
@@ -24,7 +25,15 @@ var justPostedInit string
 //go:embed web/home-communities.js
 var homeFoldInit string
 
+// The header shows the wordmark at three times its drawn size.
+var logoWidth = func() (width int) {
+	_, box, _ := strings.Cut(offlineLogo, `viewBox="0 0 `)
+	fmt.Sscan(box, &width)
+	return width * 3
+}()
+
 var helpers = template.FuncMap{
+	"site": func() string { return siteName }, "logoWidth": func() int { return logoWidth },
 	"webRelease":        func() string { return webRelease },
 	"dailyEarningLimit": func() int { return dailyEarningLimit },
 	"chatPassCost":      func() int { return chatPassCost },

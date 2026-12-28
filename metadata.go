@@ -43,7 +43,7 @@ func (l locale) storyDescription(it *item, plain string) string {
 	if text := excerpt(plain); text != "" {
 		return text
 	}
-	where := "Macchina Zero"
+	where := siteName
 	if it.Sub != "" {
 		where += " " + communityLabel(it.Sub)
 	}
@@ -64,7 +64,7 @@ func (p *page) Metadata() *metadata {
 	if p.Prev != "" && len(p.Items) == 0 && len(p.Decisions) == 0 {
 		return nil
 	}
-	m := &metadata{Title: p.Title + " · Macchina Zero", Type: "website", Image: p.origin + "/static/social.png", Alt: p.lang.text("meta.alt")}
+	m := &metadata{Title: p.Title + " · " + siteName, Type: "website", Image: p.origin + "/static/social.png", Alt: p.lang.text("meta.alt")}
 	switch p.View {
 	case "thread":
 		it := p.Story
@@ -101,7 +101,7 @@ func (p *page) Metadata() *metadata {
 			m.Image = p.origin + "/card/s/" + p.Sub + ".png"
 			m.Alt = p.lang.text("meta.on", communityLabel(p.Sub))
 		case p.Path == "/":
-			m.Title = "Macchina Zero"
+			m.Title = siteName
 			m.Description = p.lang.text("meta.tagline")
 		case p.Path == "/new":
 			m.Description = p.lang.text("meta.new")
@@ -126,7 +126,7 @@ func (p *page) Metadata() *metadata {
 	}
 	m.URL = p.publicURL()
 	if m.URL == p.origin+"/" {
-		m.Schema = map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": "Macchina Zero", "url": m.URL, "description": m.Description}
+		m.Schema = map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": siteName, "url": m.URL, "description": m.Description}
 	}
 	if m.Schema != nil {
 		m.Schema["inLanguage"] = p.lang.code()

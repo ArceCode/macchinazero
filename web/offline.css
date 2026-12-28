@@ -1,16 +1,16 @@
 :root {
-  --outer:#e7e6f0; --paper:#fffefa; --ink:#24243e; --muted:#63647a;
-  --active:#5245a8; --border:#c6c5d6;
+  --outer:#dceae9; --paper:#fffefa; --ink:#182a29; --muted:#566969;
+  --active:#265c5b; --border:#b5cbca;
   color-scheme:light;background:var(--outer);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif
 }
 :root[data-theme=dark] {
-  --outer:#14151d; --paper:#20212c; --ink:#f1f0eb; --muted:#b9bace;
-  --active:#c2b6ff; --border:#59596f; color-scheme:dark
+  --outer:#101717; --paper:#1a2423; --ink:#f1f0eb; --muted:#a6c1c0;
+  --active:#43d3ce; --border:#4c5e5e; color-scheme:dark
 }
 @media (prefers-color-scheme:dark) {
   :root:not([data-theme]) {
-    --outer:#14151d; --paper:#20212c; --ink:#f1f0eb; --muted:#b9bace;
-    --active:#c2b6ff; --border:#59596f; color-scheme:dark
+    --outer:#101717; --paper:#1a2423; --ink:#f1f0eb; --muted:#a6c1c0;
+    --active:#43d3ce; --border:#4c5e5e; color-scheme:dark
   }
 }
 body {
@@ -21,9 +21,9 @@ body {
 }
 main {
   width:min(100%,512px);min-width:0;background:var(--paper);text-align:center;
-  box-shadow:0 0 0 1px var(--border),0 4px 0 #29254d18
+  box-shadow:0 0 0 1px var(--border),0 4px 0 #162e2d18
 }
-.sky {display:flex;justify-content:center;background:#372f81;overflow:hidden}
+.sky {display:flex;justify-content:center;background:#143c40;overflow:hidden}
 .sky>svg {flex:none;width:min(128%,512px)}
 section {padding:30px 16px 36px}
 h1 {margin:0;font-size:26px;line-height:1.3;letter-spacing:-.03em}

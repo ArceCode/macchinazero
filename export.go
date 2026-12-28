@@ -102,7 +102,7 @@ func (q *request) exportAccount(f url.Values) error {
 	// recognizably incomplete, never a plausible partial JSON document.
 	h := q.w.Header()
 	h.Set("Content-Type", "application/json")
-	h.Set("Content-Disposition", `attachment; filename="macchinazero.json"`)
+	h.Set("Content-Disposition", `attachment; filename="`+siteSlug+`.json"`)
 	enc := json.NewEncoder(q.w)
 	if _, err = q.w.Write([]byte(`{"account":`)); err != nil {
 		return err

@@ -271,8 +271,8 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
-		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
-			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
+		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js",
+			"avatar.css", "site.css", "sky.svg", "logo.svg", "mark.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
 			h.Set("Cache-Control", "public, max-age=3600")
@@ -407,6 +407,8 @@ func (q *request) handle() error {
 		limit := int64(smallFormLimit)
 		if q.User != nil && (path == "/submit" || path == "/edit") {
 			limit += 12 * storyTextLimit
+		} else if q.User != nil && path == "/resoconto" {
+			limit += 12 * linkTextLimit
 		}
 		var err error
 		if upload {

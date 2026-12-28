@@ -27,7 +27,7 @@
 .writing #writing>* {flex-shrink:0}
 .writer-bar {display:flex;align-items:center;gap:10px;background:var(--night);color:#fff8df;font:600 16px var(--mono);padding:13px var(--side)}
 .writer-bar b {color:var(--sun)}
-#writing .writer-bar button.link {color:#e4e0fa;margin-left:auto;font:14px system-ui;flex:none}
+#writing .writer-bar button.link {color:#b5eeec;margin-left:auto;font:14px system-ui;flex:none}
 .writing .story-title,.writing .story-url,.writing .story-fields,.writing .story-meter {padding-inline:var(--side)}
 .writing .story-title input {font-size:19px;font-weight:630;letter-spacing:-.02em}
 .writing .edit-note {display:none}

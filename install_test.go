@@ -113,7 +113,7 @@ function navigate(overrides={}, preloadResponse) {
   assert.equal(offline.headers["Cache-Control"],"no-store");
   assert.match(offline.body,/location\.reload\(\)/);
   assert.match(offline.body,/name="color-scheme" content="light dark"/);
-  assert.match(offline.body,/name="theme-color" content="#14151d" media="\(prefers-color-scheme: dark\)"/);
+  assert.match(offline.body,/name="theme-color" content="#101717" media="\(prefers-color-scheme: dark\)"/);
   assert.doesNotMatch(offline.body,/\b(?:src|href)=/);
   for (const [,text] of offline.body.matchAll(/<(?:style|script)>(.*?)<\/(?:style|script)>/gs)) {
     const hash = crypto.createHash("sha256").update(text).digest("base64");
