@@ -12,7 +12,7 @@ local function castVote(p,now,user,id,op,quote)
     if not visible(p,item) then return '!Item unavailable.' end
     local posted = tonumber(get(item,'time'))
     if not posted then return 'absent' end
-    if now-posted >= 1209600 then return '!Voting is closed.' end
+    if now-posted >= discussionWindow(item) then return '!Voting is closed.' end
     if get(item,'author') == user then return '!You cannot vote on your own post.' end
     local votes = item..':votes'
     local old = get(votes,user)
@@ -38,7 +38,7 @@ local function castVote(p,now,user,id,op,quote)
     call('HINCRBY',voting,'total',cost)
     call('EXPIRE',voting,120)
     call('HSET',votes,user,op..':'..now..':'..cost..':pending')
-    call('EXPIREAT',votes,posted+1209720)
+    call('EXPIREAT',votes,posted+discussionWindow(item)+120)
     call('ZADD',p..'due',now+60,tag)
     return op
 end

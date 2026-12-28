@@ -137,10 +137,10 @@ func (q *request) confirmStoryPrice(f url.Values, it *item, draft content) (bool
 	if len(draft.Text) <= linkTextLimit {
 		return false, nil
 	}
-	if it.ID != 0 && (f.Get("version") != num(it.Version) || q.Now-it.Time >= editWindow) {
+	if it.ID != 0 && (f.Get("version") != num(it.Version) || q.Now-it.Time >= it.editWindow()) {
 		return true, bad("This draft is out of date. Reload the story before editing.")
 	}
-	p := &page{request: q, Submission: &draft, Path: "/submit", View: "submit", Sub: it.Sub, Title: q.lang.text("title.submit_to", communityLabel(it.Sub))}
+	p := &page{request: q, Submission: &draft, Chosen: it.topics, Path: "/submit", View: "submit", Sub: it.Sub, Title: q.lang.text("title.submit_to", communityLabel(it.Sub))}
 	editing := it.ID != 0
 	if editing {
 		p.Path, p.View, p.Title, p.Target = "/edit", "edit", q.lang.text("title.edit_story"), it

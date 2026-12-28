@@ -179,6 +179,25 @@ local function indexDomain(p, id, seq, host)
     redis.call('ZREMRANGEBYRANK',key,0,-501)
 end
 
+-- News closes after two weeks. A trip report stays open for a year.
+local function discussionWindow(item)
+    return redis.call('HGET',item,'trip') and 31536000 or 1209600
+end
+
+-- Themes, zones and the report marker are chosen once, at publication.
+local function indexTopics(p, id, seq, theme, zone, trip)
+    local call, item = redis.call, p..'i:'..id
+    if theme ~= '' then
+        call('HSET',item,'theme',theme)
+        call('ZADD',p..'theme:'..theme,seq,id)
+    end
+    if zone ~= '' then
+        call('HSET',item,'zone',zone)
+        call('ZADD',p..'zone:'..zone,seq,id)
+    end
+    if trip then call('ZADD',p..'trips',seq,id) end
+end
+
 -- A deleted account can leave a discussion behind. Its story must still
 -- disappear from rankings, search and syndication just like a removed story.
 local function unlistStory(p, sub, id, now)
@@ -188,6 +207,11 @@ local function unlistStory(p, sub, id, now)
         call('ZREM',p..'domain:'..host,id)
         call('HDEL',p..'i:'..id,'domain')
     end
+    for _,name in ipairs({'theme','zone'}) do
+        local value = call('HGET',p..'i:'..id,name)
+        if value then call('ZREM',p..name..':'..value,id) end
+    end
+    call('ZREM',p..'trips',id)
     if call('HGET',p..'pins',top) == id then call('HDEL',p..'pins',top) end
     call('ZREM',p..top,id)
     call('ZREM',p..'rss:'..top,id)

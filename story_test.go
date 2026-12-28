@@ -208,7 +208,7 @@ func TestDuplicateLinkSubmission(t *testing.T) {
 		if !strings.Contains(body, "This link was already posted here.") ||
 			strings.Contains(body, "Consider upvoting") != suggest ||
 			!strings.Contains(body, `data-draft placeholder="Please use AI only for minor grammar corrections.">My draft</textarea>`) ||
-			!strings.Contains(body, "Publish separately")  {
+			!strings.Contains(body, "Publish separately") {
 			t.Fatal("missing duplicate notice, draft, or byline")
 		}
 		q.w = httptest.NewRecorder()

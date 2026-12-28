@@ -30,6 +30,10 @@ type page struct {
 	Originals      []string
 	Server         *serverInfo
 	Submission     *content
+	Chosen         topics
+	Trip           *tripForm
+	Filter         string
+	Keys           []string
 	Incoming       bool
 	Duplicate      *duplicateStory
 	Decisions      []moderationEntry
@@ -100,6 +104,7 @@ func (q *request) read(path string) error {
 		return missing()
 	}
 	key := ""
+	var keys []string
 	switch path {
 	case "/":
 		p.Title, key = q.lang.text("title.top"), "top"
@@ -130,10 +135,10 @@ func (q *request) read(path string) error {
 			return err
 		}
 	case "/search":
-		p.Title, p.Query = q.lang.text("title.search_stories"), strings.TrimSpace(args.Get("q"))
+		p.Title, p.Query = q.lang.text("title.search_stories"), searchQuery(args)
 		if p.Query != "" {
 			var err error
-			key, err = searchKey(p.Query)
+			keys, err = searchKeys(p.Query)
 			if refusal, ok := err.(*problem); ok && refusal.code == http.StatusBadRequest {
 				// Leave the query editable so the reader can correct the filter.
 				p.Message = q.lang.problem(refusal.message)
@@ -240,6 +245,8 @@ func (q *request) read(path string) error {
 		if q.User == nil {
 			p.View, p.Title = "login", q.lang.text("title.log_in_to_submit_to", where)
 		}
+	case "/resoconto":
+		return q.tripPage(http.StatusOK, &tripForm{}, "")
 	case "/moderators":
 		target := url.URL{Path: "/admins", RawQuery: q.r.URL.RawQuery}
 		http.Redirect(q.w, q.r, target.String(), http.StatusPermanentRedirect)
@@ -326,6 +333,10 @@ func (q *request) read(path string) error {
 			}
 		}
 	default:
+		if topic, title := q.lang.topicPage(path); topic != "" {
+			key, p.Title, p.Filter = topic, title, topic
+			break
+		}
 		switch {
 		case strings.HasPrefix(path, "/item/"):
 			id, err := parseStoryPath(path)
@@ -403,6 +414,11 @@ func (q *request) read(path string) error {
 			return missing()
 		}
 	}
+	if len(keys) == 1 {
+		key = keys[0]
+	} else if len(keys) > 1 {
+		key, p.Keys = "search", keys
+	}
 	if key != "" {
 		if err := p.feed(key, pageNo); err != nil {
 			return err
@@ -470,6 +486,8 @@ func (p *page) feed(key string, n int64) error {
 	case p.View == "review":
 		viewer = "" // The queue needs no personal votes, reactions or bookmarks.
 		ids, err = redis.Int64s(p.do("ZRANGE", p.prefix+key, start, start+feedSize))
+	case len(p.Keys) > 0:
+		ids, err = p.searchIDs(p.Keys, int(start))
 	default:
 		if err := p.refreshTop(key); err != nil {
 			return err
@@ -592,7 +610,7 @@ func (p *page) discussion(root *item) error {
 	if err := p.loadPins(root, false); err != nil {
 		return err
 	}
-	p.Closed = root.Status == "discussion" || p.PinID == 0 && p.Now-root.Time >= 14*86400
+	p.Closed = root.Status == "discussion" || p.PinID == 0 && p.Now-root.Time >= root.window()
 	return nil
 }
 

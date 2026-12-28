@@ -104,6 +104,8 @@ func main() {
 	proxy := flag.Bool("proxy", false, "trust a loopback or Unix socket proxy that overwrites X-Real-IP")
 	lang := flag.String("lang", "", "initial site language (en or it, defaults to en)")
 	founder := flag.String("founder", "", "create a founder and moderator, print their key, then exit")
+	bot := flag.String("bot", "", "create the account for automatic posts, then exit")
+	auto := flag.String("publish", "", "publish links as this bot from JSON lines on stdin, then exit")
 	demo := flag.Bool("demo", false, "serve example content in a separate Redis namespace on loopback")
 	required := flag.Int("backers", defaultBackers, "additional paid votes needed to open a proposed community")
 	reports := flag.Int("reports", defaultReports, "distinct reports needed to queue a story or comment for moderators")
@@ -155,7 +157,7 @@ func main() {
 		return
 	}
 	// Founder creation can precede the first server start with -lang.
-	if *lang != "" || *founder == "" {
+	if *lang != "" || *founder == "" && *bot == "" && *auto == "" {
 		initial := locale(*lang)
 		if initial == "" {
 			initial = english
@@ -173,6 +175,19 @@ func main() {
 			log.Fatal(err)
 		}
 		fmt.Println(key)
+		return
+	}
+
+	if *bot != "" {
+		if err := db.createBot(strings.ToLower(*bot)); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *auto != "" {
+		if err := db.autoPublish(strings.ToLower(*auto), os.Stdin, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 

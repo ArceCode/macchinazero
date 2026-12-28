@@ -222,6 +222,7 @@
     <label>{{t "story_form.title"}}<input name="title" maxlength="140" required value="{{.Target.Title}}"></label>
     <label>URL<input name="url" type="url" value="{{.Target.URL}}"{{if .Retry.Separate}} readonly{{end}}></label>
     <input type="hidden" name="price" value="{{.Retry.Price}}">
+    <input type="hidden" name="theme" value="{{.Target.Theme}}"><input type="hidden" name="zone" value="{{.Target.Zone}}">
     {{if .Retry.Separate}}
       <input type="hidden" name="reviewed" value="{{.Retry.Reviewed}}">
       <input type="hidden" name="separate" value="{{.Retry.Separate}}">
@@ -246,7 +247,7 @@
 {{define "story-form"}}
 {{$editing := eq .View "edit"}}
 {{if eq .Path "/submit"}}
-  <p>{{if .Incoming}}{{t "story_form.incoming"}}{{else}}{{t "story_form.share"}}{{end}}</p>
+  <p>{{if .Incoming}}{{t "story_form.incoming"}}{{else}}{{t "story_form.share"}} <a href="/resoconto">{{t "trip.invite"}}</a>{{end}}</p>
 {{end}}
 {{$form := .StoryForm}}
 {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>
@@ -267,10 +268,11 @@
   {{else}}
     <label class="story-url">URL <small>{{t "story_form.optional_for_text_posts"}}</small><input type="url" name="url" placeholder="https://" maxlength="2048" value="{{$form.URL}}"></label>
   {{end}}
+  {{if not $editing}}{{template "topic-pickers" .}}{{end}}
   {{template "story-text" $form}}
   {{if $form.Writer}}{{template "writer-foot" .}}{{end}}
   {{if $editing}}
-    <small class="edit-note">{{if .PinID}}{{t "story_form.this_story_will_stay_pinned_after"}} {{end}}{{t "story_form.you_can_edit_for_24_hours"}}</small>
+    <small class="edit-note">{{if .PinID}}{{t "story_form.this_story_will_stay_pinned_after"}} {{end}}{{if .Target.Trip}}{{t "trip.edit_window"}}{{else}}{{t "story_form.you_can_edit_for_24_hours"}}{{end}}</small>
     <div class="inline post-options">
       <button data-story-button>{{t "story_form.save_changes"}}{{template "edit-charge" $form}}</button>
       <a href="{{.Target.Permalink}}">{{t "story_form.cancel"}}</a>
@@ -283,6 +285,47 @@
   {{end}}
 </form>
 {{if $form.Writer}}{{template "writer-dialogs" .}}{{end}}
+{{end}}
+
+{{define "topic-pickers"}}
+  {{$chosen := .Topics}}
+  <div class="topic-pickers">
+    <label>{{t "topics.theme"}}<select name="theme"{{if .Trip}} required{{end}}>
+      <option value="">{{if .Trip}}{{t "topics.choose"}}{{else}}{{t "topics.none"}}{{end}}</option>
+      {{range .Themes}}<option value="{{.}}"{{if eq . $chosen.Theme}} selected{{end}}>{{theme .}}</option>{{end}}
+    </select></label>
+    <label>{{t "topics.zone"}}<select name="zone"{{if .Trip}} required{{end}}>
+      <option value="">{{if .Trip}}{{t "topics.choose"}}{{else}}{{t "topics.none"}}{{end}}</option>
+      {{range .Zones}}<option value="{{.}}"{{if eq . $chosen.Zone}} selected{{end}}>{{zone .}}</option>{{end}}
+    </select></label>
+  </div>
+{{end}}
+
+{{define "trip-form"}}
+  <p>{{t "trip.intro"}}</p>
+  {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+  <form method="post" action="/resoconto" class="stack trip-form" autocomplete="off">
+    {{template "csrf" .}}
+    {{with .Trip}}
+    <label>{{t "story_form.title"}}<input name="title" maxlength="140" required value="{{.Title}}" placeholder="{{t "trip.title_hint"}}"></label>
+    {{template "topic-pickers" $}}
+    <label>{{t "trip.route"}}<input name="route" maxlength="200" required value="{{.Route}}" placeholder="{{t "trip.route_hint"}}"></label>
+    <div class="topic-pickers">
+      <label>{{t "trip.distance"}} (km)<input name="distance" inputmode="numeric" pattern="[1-9][0-9]{0,5}" maxlength="6" required value="{{.Distance}}"></label>
+      <label>{{t "trip.days"}}<input name="days" inputmode="numeric" pattern="[1-9][0-9]{0,2}" maxlength="3" required value="{{.Days}}"></label>
+    </div>
+    <label>{{t "trip.vehicle"}} <small>{{t "trip.optional"}}</small><input name="vehicle" maxlength="120" value="{{.Vehicle}}" placeholder="{{t "trip.vehicle_hint"}}"></label>
+    <label>{{t "trip.stops"}}<textarea name="stops" rows="5" maxlength="1200" required placeholder="{{t "trip.stops_hint"}}">{{.Stops}}</textarea></label>
+    <label>{{t "trip.costs"}}<textarea name="costs" rows="3" maxlength="600" required placeholder="{{t "trip.costs_hint"}}">{{.Costs}}</textarea></label>
+    <label>{{t "trip.problems"}}<textarea name="problems" rows="3" maxlength="800" required placeholder="{{t "trip.problems_hint"}}">{{.Problems}}</textarea></label>
+    <label>{{t "trip.notes"}} <small>{{t "trip.optional"}}</small><textarea name="notes" rows="4" maxlength="1500">{{.Notes}}</textarea></label>
+    {{end}}
+    <small>{{t "trip.window"}}</small>
+    <div class="inline post-options">
+      <button class="priced"{{if lt .User.Balance 4}} disabled{{end}}><span>{{t "trip.publish"}}</span> {{template "button-price" 4}}</button>
+      <small data-min-balance="0"{{if ge .User.Balance 4}} hidden{{end}}>{{t "trip.balance"}}</small>
+    </div>
+  </form>
 {{end}}
 
 {{define "edit-charge"}}<span data-extension {{if not .Charge}}hidden{{end}}> +<span data-charge>{{.Charge}}</span> {{template "coin"}} {{t "edit_charge.for_length"}}</span>{{end}}

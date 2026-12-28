@@ -157,7 +157,7 @@ func buildResources(l locale) (*siteResources, error) {
 		"authorHTML": l.authorHTML, "storyTitle": l.storyTitle,
 		"cardReason": l.cardReason, "cardLength": l.cardLength,
 		"cardLabel": l.cardLabel, "cardSummary": l.cardSummary,
-		"t": l.text, "lang": l.code,
+		"t": l.text, "lang": l.code, "theme": l.theme, "zone": l.zone,
 		"age": l.age, "day": l.day, "date": l.dateTime, "remaining": l.remaining,
 		"decimalText": func(s string) string {
 			if l == italian {

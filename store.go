@@ -150,6 +150,8 @@ func script(name string, helpers ...string) *redis.Script {
 		fmt.Fprintf(&src, "local deleteWindow = %d\n", deleteWindow)
 	case "chat_charge":
 		fmt.Fprintf(&src, "local chatPassCost = %d\n", chatPassCost)
+	case "publish":
+		fmt.Fprintf(&src, "local botDailyCap = %d\n", botDailyCap)
 	case "story_subscription":
 		fmt.Fprintf(&src, "local subscriptionLimit = %d\n", storySubscriptionLimit)
 	}
@@ -204,6 +206,7 @@ type content struct {
 
 type item struct {
 	content
+	topics
 	ID, Root, Parent            int64
 	BodyRoot, Into              int64
 	Author, Sub, Status, Review string
@@ -224,7 +227,7 @@ type item struct {
 	VoteCost                    int64
 	pendingVote                 bool
 	Saved, Undo                 bool
-	Reported, Mod               bool
+	Reported, Mod, Bot          bool
 	Unread                      bool
 	Reports                     int
 	ReportCounts                []string
@@ -350,13 +353,14 @@ func (s *store) insert(it *item, user, duplicate, voucher string, now int64) (st
 		return "", err
 	}
 	result, err := s.runPublish(it.URL, duplicate, "submit", now, user, id, it.Root, it.Parent, it.Sub,
-		duplicate, voucher, it.Author, strings.Join(terms(it.Title), " "), price, article, storyDomain(it.URL), it.reviewed)
+		duplicate, voucher, it.Author, strings.Join(terms(it.Title), " "), price, article, storyDomain(it.URL), it.reviewed,
+		it.Theme, it.Zone, it.Trip)
 	if remaining, ok := strings.CutPrefix(result, "cooldown:"); ok && err == nil {
 		result, err = "", postCooldown(number(remaining))
 	}
 	var refusal *problem
 	// Discard the provisional body on a refusal or duplicate redirect.
-	if errors.As(err, &refusal) || strings.HasPrefix(result, "duplicate:") {
+	if errors.As(err, &refusal) || strings.HasPrefix(result, "duplicate:") || result == "seen" || result == "limit" {
 		c = d.pool.Get()
 		defer c.Close()
 		if _, e := c.Do(d.del, key, slot); e != nil {
@@ -412,6 +416,7 @@ func (s *store) checkContext(items []*item) error {
 	type profile struct {
 		avatar, scope string
 		mod, absent   bool
+		bot           bool
 	}
 	var authors []byline
 	profiles := make(map[byline]profile)
@@ -441,7 +446,7 @@ func (s *store) checkContext(items []*item) error {
 		}
 	}
 	for _, b := range authors {
-		if err := c.Send("HMGET", s.prefix+"u:"+b.name, "mod", "founder", "avatar", "created", "mod:"+b.sub, "mod:"); err != nil {
+		if err := c.Send("HMGET", s.prefix+"u:"+b.name, "mod", "founder", "avatar", "created", "mod:"+b.sub, "mod:", "bot"); err != nil {
 			return err
 		}
 	}
@@ -465,7 +470,8 @@ func (s *store) checkContext(items []*item) error {
 			return err
 		}
 		profiles[b] = profile{avatar: art, absent: fields[3] == nil,
-			mod: role == "1" && founder == "1" || fields[4] != nil || fields[5] != nil}
+			mod: role == "1" && founder == "1" || fields[4] != nil || fields[5] != nil,
+			bot: fields[6] != nil}
 	}
 	// A revoked member can have live posts while cleanup is running.
 	// Only check the job for missing authors, after draining the pipeline.
@@ -482,7 +488,7 @@ func (s *store) checkContext(items []*item) error {
 	}
 	for _, it := range items {
 		author := profiles[byline{it.Author, it.Sub}]
-		it.Mod, it.Avatar = author.mod, author.avatar
+		it.Mod, it.Bot, it.Avatar = author.mod, author.bot, author.avatar
 		retain := author.scope == "posts" || author.scope == "stories" && (it.Story() || it.archive)
 		if retain && it.Status == "live" {
 			it.Author = s.retiredAuthor(it.ID, it.Time)
@@ -658,6 +664,12 @@ func (it *item) readFields(fields []any) {
 		case "story_text":
 			text := string(value)
 			it.editedText = &text // Even an empty string overrides the original.
+		case "theme":
+			it.Theme = string(value)
+		case "zone":
+			it.Zone = string(value)
+		case "trip":
+			it.Trip = true
 		case "off_top":
 			it.OffTop = len(value) != 0
 		}

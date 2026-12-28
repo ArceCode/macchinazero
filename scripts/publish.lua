@@ -18,6 +18,7 @@ local function publish(root, parent, sub, author)
         local top = feedKey('top',sub)
         index(feedKey('new',sub),seq)
         indexDomain(p,id,seq,ARGV[15])
+        indexTopics(p,id,seq,ARGV[17] or '',ARGV[18] or '',ARGV[19] == '1')
         updateDirectory(p,sub,now-directoryLifetime)
         index(top,now)
         recordFront(p,top,id,now)
@@ -25,7 +26,7 @@ local function publish(root, parent, sub, author)
         invalidateFeed(p,'sitemap')
         for word in string.gmatch(get(item,'terms') or '', '%S+') do
             index('word:'..word, seq)
-            call('ZREMRANGEBYRANK',p..'word:'..word,0,-501)
+            call('ZREMRANGEBYRANK',p..'word:'..word,0,-5001)
         end
         call('HDEL',item,'terms')
     else
@@ -80,6 +81,11 @@ if anonymous and not string.match(alias, '^ghost%-[0-9a-f]+$') then
     return '!Invalid anonymous submission.'
 end
 local author = anonymous and alias or user
+local bot = user ~= '' and get(account,'bot') == '1'
+if bot and (not story or anonymous or duplicate == '') then return '!A bot can only publish links.' end
+local botLinks, botLink = p..'bot-links', duplicate
+-- The ordinary duplicate window lasts a day, but feeds repeat old entries.
+if bot and call('ZSCORE',botLinks,botLink) then return 'seen' end
 if story then
     if sub ~= '' and not call('ZSCORE', p..'subs', sub) then return '!Choose an open community.' end
     if duplicate ~= '' then
@@ -90,6 +96,7 @@ if story then
             -- can pass. Replacement, edits and concurrent retries get a fresh
             -- review. A refusal or legacy URL check must always propagate.
             local target = string.match(prior,'^duplicate:(%d+)$')
+            if bot and target then call('ZADD',botLinks,now,botLink) end
             if reviewed == '' or not target or reviewed ~= target..':'..(get(p..'i:'..target,'version') or '0') then
                 return prior
             end
@@ -113,7 +120,7 @@ else
     sub = get(p..'i:'..root,'sub')
     -- Pinned feedback threads stay open. Check the current placement at
     -- publication so an unpin also closes a stale reply form.
-    if now - tonumber(get(p..'i:'..root,'time')) >= 1209600
+    if now - tonumber(get(p..'i:'..root,'time')) >= discussionWindow(p..'i:'..root)
         and get(p..'pins',feedKey('top',sub)) ~= root then
         return '!This discussion is closed.'
     end
@@ -128,10 +135,17 @@ else
     local created = get(account,'created')
     if not created then return '!Sign in first.' end
     local founder = get(account,'founder') == '1'
-    local cost = anonymous and 12 or price
+    local cost = bot and 0 or anonymous and 12 or price
     local balance = tonumber(get(account,'balance'))
     if balance < cost then return '!Not enough streetcred.' end
-    if not founder then
+    if bot then
+        local daily = p..'story:'..user..':'..math.floor(now/86400)
+        if tonumber(call('GET',daily) or 0) >= botDailyCap then return 'limit' end
+        call('INCR',daily)
+        call('EXPIRE',daily,86400)
+        call('ZADD',botLinks,now,botLink)
+        call('ZREMRANGEBYRANK',botLinks,0,-50001)
+    elseif not founder then
         local limit = story and 4 or 60
         local kind = story and 'story:' or 'comment:'
         local daily = p..kind..user..':'..math.floor(now/86400)
@@ -155,7 +169,7 @@ else
             call('HSET',account,'active',day)
         end
     else
-        change(p,now,user,-cost,story and 'story' or 'comment',id)
+        if cost > 0 then change(p,now,user,-cost,story and 'story' or 'comment',id) end
         call('HSET',account,'active',now)
     end
 end
@@ -168,6 +182,7 @@ if not story and not anonymous then call('HSET',item,'archive',1) end
 call('HSET', item, 'root', root, 'parent', parent, 'author', author, 'sub', sub, 'time', now)
 if story then
     call('HSET', item, 'terms', ARGV[12])
+    if ARGV[19] == '1' then call('HSET',item,'trip',1) end
     if ARGV[14] ~= '' then
         call('SET',item..':article',ARGV[14])
         call('HSET',item,'article',1)

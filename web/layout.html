@@ -199,6 +199,7 @@
   {{else if eq .View "unclaimed"}}{{template "unclaimed" .}}
   {{else if eq .View "communities"}}{{template "communities" .}}
   {{else if or (eq .View "submit") (eq .View "edit")}}{{template "story-form" .}}
+  {{else if eq .View "trip"}}{{template "trip-form" .}}
   {{else if eq .View "post-retry"}}{{template "post-retry" .}}
   {{else if or (eq .View "recover") (eq .View "link")}}{{template "recovery" .}}
   {{else if eq .View "edit-comment"}}{{template "edit-comment" .}}

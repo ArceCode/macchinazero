@@ -12,7 +12,7 @@ if op ~= 'subscribe' or call('HGET',item,'root') ~= id or call('HGET',item,'stat
     return '!Choose a live story.'
 end
 if call('HGET',item,'author') == name then return '!You already receive replies to your stories.' end
-if now - tonumber(call('HGET',item,'time')) >= 1209600
+if now - tonumber(call('HGET',item,'time')) >= discussionWindow(item)
     and call('HGET',p..'pins',feedKey('top',call('HGET',item,'sub'))) ~= id then
     return '!This discussion is closed.'
 end

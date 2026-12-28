@@ -171,7 +171,7 @@ func (it *item) SelectedReaction() reaction {
 }
 
 func (r row) VotingClosed() bool {
-	return r.Now-r.Item.Time >= 14*86400
+	return r.Now-r.Item.Time >= r.Item.window()
 }
 
 func (r row) CanReact() bool {

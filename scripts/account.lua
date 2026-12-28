@@ -3,9 +3,9 @@ local call = redis.call
 local key = p..'u:'..name
 local function field(f) return call('HGET',key,f) end
 
-if op == 'register' or op == 'founder' then
+if op == 'register' or op == 'founder' or op == 'bot' then
     local reserved = ARGV[10]
-    if op == 'founder' then reserved = ARGV[6] end
+    if op ~= 'register' then reserved = ARGV[6] end
     if not reserved and call('ZCARD',p..'retired') > 0 then return '!Missing name check.' end
     if call('EXISTS',key) == 1 or (reserved and call('ZSCORE',p..'retired',reserved)) then
         return '!That username is taken.'
@@ -49,6 +49,10 @@ if op == 'register' or op == 'founder' then
         else
             call('HSET',key,'balance',0)
         end
+    elseif op == 'bot' then
+        -- No key, no role and no streetcred. See the bot rules in publish.lua.
+        call('DEL',p..'transactions:'..name)
+        call('HSET',key,'balance',0,'bot',1)
     else
         if call('ZCARD',p..'site-founders') >= founderLimit then return '!The site founder list is full.' end
         closeElection(p,'')
@@ -61,7 +65,7 @@ if op == 'register' or op == 'founder' then
     local serial = call('INCR',p..'member-seq')
     call('ZADD',p..'members',serial,name)
     call('HSET',key,'created',now,'key',ARGV[5],'next',now+600,'serial',serial,'spent',0)
-    if op == 'register' then
+    if op ~= 'founder' then
         call('HSET',key,'comment_choice_v1','accepted-v2','comment_choice_at',now)
     end
     return 'ok'

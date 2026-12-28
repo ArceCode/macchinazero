@@ -140,7 +140,7 @@ local posted = tonumber(get(item,'time'))
 -- A stale Undo can arrive after the item is gone. Never create a
 -- vote record or refund without an original item.
 if not posted then return 'absent' end
-if now-posted >= 1209600 and op ~= 'undo' then return '!Voting is closed.' end
+if now-posted >= discussionWindow(item) and op ~= 'undo' then return '!Voting is closed.' end
 if author == user then return '!You cannot vote on your own post.' end
 -- One free reaction per reader and comment. Go uses these counts when
 -- ordering replies. They never change the vote score or trigger a reward.

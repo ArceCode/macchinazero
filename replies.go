@@ -197,7 +197,7 @@ func (p *page) checkReplyDeadlines(sources map[int64]*item) error {
 		}
 		if root.Status != "live" {
 			p.ClosedThreads[root.ID] = true
-		} else if p.Now-root.Time >= 14*86400 {
+		} else if p.Now-root.Time >= root.window() {
 			old = append(old, root)
 		}
 	}

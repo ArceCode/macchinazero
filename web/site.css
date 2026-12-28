@@ -89,7 +89,7 @@ nav a:hover {color:white;text-decoration:none}
 .login {min-width:0}
 /* Center the letters alongside pixel art without font-specific offsets.
    Leave room for descenders where long account names are clipped. */
-.submit span,.login>span,.balance [data-balance],.author>span:not(.mod-badge),.profile h1>span:first-of-type,
+.submit span,.login>span,.balance [data-balance],.author>span:not(.mod-badge,.bot-badge),.profile h1>span:first-of-type,
 .discussion span,.priced>span,.composer summary>span {text-box:trim-both cap alphabetic}
 .login>span {overflow:hidden;text-overflow:ellipsis;padding-block:.3em}
 .coin {flex:none;vertical-align:middle;image-rendering:pixelated}
@@ -474,6 +474,25 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .lead .body {margin-top:7px}
 .meta .mod-link {color:var(--active)}
 .mod-badge {display:inline-block;background:var(--active);color:var(--paper);font:700 10px/1.5 var(--mono);letter-spacing:.04em;padding:0 4px;vertical-align:middle}
+.bot-badge {background:var(--tag-bg,#dff4e9);color:var(--tag-ink,#235b52);padding:2px 4px;font:700 10px/1.2 var(--mono)}
+/* Themes and trip reports */
+.topic-bar {justify-content:flex-start;gap:0 20px;padding-block:0;color:var(--muted);font:600 13px/1.1 var(--mono)}
+.topic-bar a {display:flex;align-items:center;min-height:42px}
+.topic-bar a:hover {color:var(--active)}
+.topic-bar .write-trip {margin-left:auto;color:var(--active)}
+.topic-pickers {display:flex;flex-wrap:wrap;gap:14px;width:100%}
+.topic-pickers label {flex:1 1 200px;width:auto}
+.topic-pickers :is(select,input) {display:block;width:100%}
+.trip-form textarea {display:block;width:100%;resize:vertical}
+.summary {margin-top:5px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere;max-width:75ch}
+.ai-note {margin-bottom:10px;font-size:13px;color:var(--muted)}
+.search-more {font-size:14px}
+.search-more[open] {flex-basis:100%}
+.search-more>div {display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:10px}
+.search-more label {display:flex;align-items:center;gap:6px;min-height:40px}
+.search-more input {flex:none;width:18px;height:18px;margin:0;accent-color:var(--active)}
+.search-more select {width:auto;max-width:100%}
+
 [data-tip] {position:relative;white-space:nowrap}
 [data-tip]:hover::after,[data-tip]:focus-visible::after {
   content:attr(data-tip);pointer-events:none;position:absolute;z-index:4;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);

@@ -3,7 +3,7 @@
 {{if eq .Path "/search"}}
   <form class="bar title-search" role="search" method="get" action="/search">
     <div class="search-query">
-      <input aria-label="{{t "feed.query"}}" name="q" value="{{.Query}}" placeholder="{{t "feed.placeholder"}}" maxlength="259" enterkeyhint="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <input aria-label="{{t "feed.query"}}" name="q" value="{{.Query}}" placeholder="{{t "feed.placeholder"}}" maxlength="259" enterkeyhint="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
       <span class="search-token" aria-hidden="true" hidden></span>
       <span class="search-hint" aria-hidden="true" hidden></span>
       <div id="search-filters" role="listbox" aria-label="{{t "feed.filters"}}" hidden>
@@ -12,9 +12,17 @@
       </div>
     </div>
     <button>{{t "feed.search"}}<span> {{t "feed.stories"}}</span></button>
+    <details class="search-more">
+      <summary>{{t "topics.filters"}}</summary>
+      <div>
+        <select name="theme" aria-label="{{t "topics.theme"}}"><option value="">{{t "topics.any_theme"}}</option>{{range .Themes}}<option value="{{.}}">{{theme .}}</option>{{end}}</select>
+        <select name="zone" aria-label="{{t "topics.zone"}}"><option value="">{{t "topics.any_zone"}}</option>{{range .Zones}}<option value="{{.}}">{{zone .}}</option>{{end}}</select>
+        <label><input type="checkbox" name="kind" value="resoconto"> {{t "topics.only_trips"}}</label>
+      </div>
+    </details>
   </form>
   {{if not .Query}}
-    <div class="empty search-tips">{{t "feed.try"}} <code>site:example.com</code> {{t "about.or"}} <code>author:marta</code>.</div>
+    <div class="empty search-tips">{{t "feed.try"}} <code>site:example.com</code> {{t "about.or"}} <code>author:marta</code>, <code>tema:bici</code>.</div>
   {{else if not .Items}}
     <div class="empty search-feedback" role="status">{{if .Message}}{{.Message}}{{else}}{{t "feed.no_matches" .Query}}{{end}}</div>
   {{end}}
@@ -80,6 +88,7 @@
 {{else if and (not .Sub) (ne .Path "/") (ne .Path "/new") (ne .Path "/comments")}}
   <div class="bar"><h1>{{.Title}}</h1></div>
 {{end}}
+{{if or .Filter (and (eq .Path "/") (not .Prev))}}{{template "topic-bar" .}}{{end}}
 {{if not .PinID}}{{template "fresh" .}}{{end}}
 {{if eq .Path "/replies"}}{{with .UnreadIDs}}
   <form class="bar" method="post" action="/replies/read" data-mark-read>
@@ -151,6 +160,21 @@
   <script>{{homeFoldInit}}</script>
 {{end}}
 
+{{define "topic-bar"}}
+  <nav class="bar topic-bar" aria-label="{{t "topics.label"}}">
+    <a href="/"{{if not .Filter}} aria-current="page"{{end}}>{{t "topics.all"}}</a>
+    {{range .Themes}}<a href="/tema/{{.}}"{{if eq $.Filter (print "theme:" .)}} aria-current="page"{{end}}>{{theme .}}</a>{{end}}
+    <a href="/resoconti"{{if eq .Filter "trips"}} aria-current="page"{{end}}>{{t "title.trips"}}</a>
+    <a class="write-trip" href="/resoconto">{{t "trip.write"}}</a>
+  </nav>
+{{end}}
+
+{{define "topic-tags"}}
+  {{if .Trip}}<span class="dot">·</span><a class="tag trip" href="/resoconti">{{t "trip.label"}}</a>{{end}}
+  {{if .Theme}}<span class="dot">·</span><a class="tag" href="/tema/{{.Theme}}">{{theme .Theme}}</a>{{end}}
+  {{if .Zone}}<span class="dot">·</span><a class="tag" href="/search?q=zona:{{.Zone}}">{{zone .Zone}}</a>{{end}}
+{{end}}
+
 {{define "fresh"}}
   {{if .Fresh}}<div class="fresh just-posted" data-nosnippet><b>{{t "fresh.just_posted"}}</b>
     {{range .Fresh}}
@@ -198,10 +222,12 @@
       <span dir="ltr">{{.Item.URL}}</span><b>{{t "story.open"}}</b>
     </a>
     {{end}}
+    {{if and .Item.Bot .Item.Text (ne .View "thread")}}<p class="summary">{{.Item.Text}}</p>{{end}}
     <div class="meta">
       {{template "author" .Item}}<span class="dot">·</span>
       <a href="{{$discussion}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
       {{if and .Item.Sub (not .Opened)}}<span class="dot">·</span><a class="tag" href="/s/{{.Item.Sub}}">{{scope .Item.Sub}}</a>{{end}}
+      {{template "topic-tags" .Item}}
       {{.AuthorActions}}
       {{template "story-report" .}}
       {{if .User.CanModerate .Item.Sub}}

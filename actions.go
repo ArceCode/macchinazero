@@ -43,7 +43,7 @@ type account struct {
 	Stories                          int64
 	Spent                            int64
 	SpentPartial                     bool
-	Founder, Mod, Linked             bool
+	Founder, Mod, Linked, Bot        bool
 	Moderates, Founds                []string
 	Headline                         string
 	NewTab                           bool
@@ -81,7 +81,7 @@ func (s *store) lookup(name string) (*account, error) {
 		Welcome: m["welcome"] == "42", WelcomePending: m["welcome_pending"] == "1",
 		Headline: m["headline"], NewTab: m["tab"] == "new",
 		Mod: m["founder"] == "1" && m["mod"] == "1", Moderates: moderates, Founds: founds,
-		Founder: m["founder"] == "1", Linked: m["telegram"] != ""}, nil
+		Founder: m["founder"] == "1", Linked: m["telegram"] != "", Bot: m["bot"] == "1"}, nil
 }
 
 // The ledger sequence orders snapshots even when concurrent replies arrive
@@ -285,6 +285,8 @@ func (q *request) post(path string, f url.Values) error {
 		return nil
 	case "/submit":
 		return q.submit(f)
+	case "/resoconto":
+		return q.submitTrip(f)
 	case "/comment":
 		return q.comment(f)
 	case "/edit", "/delete", "/anonymize", "/edit/preview":
@@ -434,6 +436,7 @@ func (q *request) submit(f url.Values) error {
 func (q *request) returnDraft(sub string, f url.Values, code int, message string) error {
 	return q.render(code, &page{request: q, View: "submit", Path: "/submit", Sub: sub,
 		Title: q.lang.text("title.submit_to", communityLabel(sub)), Message: q.lang.problem(message),
+		Chosen:     topics{Theme: f.Get("theme"), Zone: f.Get("zone")},
 		Submission: &content{Title: f.Get("title"), URL: f.Get("url"), Text: f.Get("text")}})
 }
 
@@ -452,6 +455,10 @@ func (q *request) submitStory(sub string, f url.Values) error {
 	}
 	it := &item{Sub: sub, content: content{
 		Title: title, URL: strings.TrimSpace(f.Get("url"))}}
+	it.topics, err = formTopics(f)
+	if err != nil {
+		return err
+	}
 	it.Text, err = storyText(f.Get("text"), it.URL)
 	if err != nil {
 		return err
@@ -562,7 +569,7 @@ func (q *request) publishItem(it *item, duplicate string, f url.Values) error {
 		return bad("The comment rules have changed. Copy your draft and reload to review them before posting.")
 	}
 	result, err := q.insert(it, q.viewer(), duplicate, "", q.Now)
-	if wait, ok := err.(postCooldown); ok {
+	if wait, ok := err.(postCooldown); ok && !it.Trip {
 		q.w.Header().Set("Retry-After", num(int64(wait)))
 		if q.postRequest() {
 			return &problem{http.StatusTooManyRequests, wait.message(q.lang)}

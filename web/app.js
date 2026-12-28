@@ -97,6 +97,9 @@ if (searchQuery) {
       const index = active ? options.indexOf(active) : (step > 0 ? -1 : 0);
       showMenu(true,options[(index + step + options.length) % options.length]);
     } else if (e.key === 'Enter') {
+      // Theme, zone and trip filters also work without any words.
+      const filtered = input.form.elements.kind.checked || $$('select',input.form).some(s => s.value);
+      if (!active && filtered) return;
       e.preventDefault();
       if (active) choose(active);
       else showMenu(true);

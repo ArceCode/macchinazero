@@ -18,11 +18,11 @@ type commentWriter struct {
 
 type authorKey struct {
 	name, art string
-	mod       bool
+	mod, bot  bool
 }
 
 func (b *commentWriter) author(it *item) {
-	k := authorKey{it.Author, it.Avatar, it.Mod}
+	k := authorKey{it.Author, it.Avatar, it.Mod, it.Bot}
 	if html, ok := b.authors[k]; ok {
 		b.put(html)
 		return
@@ -40,6 +40,9 @@ func (b *commentWriter) author(it *item) {
 	} else {
 		if it.Mod {
 			b.put(`<span class="mod-badge" title="`, b.ui.moderatorHere, `">MOD</span>`)
+		}
+		if it.Bot {
+			b.put(`<span class="bot-badge" title="`, b.label("role.bot"), `">BOT</span>`)
 		}
 		b.put(`</a>`)
 	}

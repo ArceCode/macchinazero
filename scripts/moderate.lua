@@ -68,7 +68,7 @@ end
 local deleting = op == 'delete'
 if op == 'edit' or deleting or op == 'anonymize' then
     if author ~= user or not call('HGET',account,'created') then return '!Item unavailable.' end
-    if op == 'edit' and now >= tonumber(field('time')) + 86400 then
+    if op == 'edit' and now >= tonumber(field('time')) + (field('trip') and discussionWindow(item) or 86400) then
         return '!The 24-hour window has closed.'
     end
     if (field('version') or '0') ~= ARGV[7] then return '!This item changed. Reload before continuing.' end
@@ -123,7 +123,7 @@ if op == 'edit' or deleting or op == 'anonymize' then
                 for word in string.gmatch(ARGV[9],'%S+') do
                     local index = p..'word:'..word
                     call('ZADD',index,field('seq'),id)
-                    call('ZREMRANGEBYRANK',index,0,-501)
+                    call('ZREMRANGEBYRANK',index,0,-5001)
                 end
                 call('HSET',item,'terms',ARGV[9])
             end

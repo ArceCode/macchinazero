@@ -8,28 +8,75 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-func searchKey(query string) (string, error) {
-	if tag, value, ok := strings.Cut(query, ":"); ok {
-		switch strings.ToLower(tag) {
-		case "site":
-			name := searchDomain(value)
-			if name == "" {
-				return "", bad("Enter a domain such as site:example.com without a protocol or path.")
-			}
-			return "domain:" + name, nil
-		case "author":
-			name := strings.ToLower(value)
-			if !username.MatchString(name) {
-				return "", bad("Enter a username such as author:marta.")
-			}
-			return "by-stories:" + name, nil
+// The form can send the theme, zone and kind separately. Fold them into the
+// query, so one line describes the search and works as a shared link.
+func searchQuery(args url.Values) string {
+	parts := strings.Fields(args.Get("q"))
+	for _, filter := range []struct{ field, tag string }{{"theme", "tema:"}, {"zone", "zona:"}, {"kind", "tipo:"}} {
+		if v := args.Get(filter.field); v != "" {
+			parts = append(parts, filter.tag+v)
 		}
 	}
-	words := terms(query)
-	if len(words) == 0 {
-		return "", bad("Search for a word of at least two characters.")
+	return strings.Join(parts, " ")
+}
+
+// A story must match every word and filter.
+func searchKeys(query string) ([]string, error) {
+	var keys []string
+	add := func(key string) {
+		if !listed(keys, key) {
+			keys = append(keys, key)
+		}
 	}
-	return "word:" + words[0], nil
+	for _, part := range strings.Fields(query) {
+		tag, value, filter := strings.Cut(part, ":")
+		if filter {
+			value = strings.ToLower(value)
+			switch strings.ToLower(tag) {
+			case "site":
+				name := searchDomain(value)
+				if name == "" {
+					return nil, bad("Enter a domain such as site:example.com without a protocol or path.")
+				}
+				add("domain:" + name)
+				continue
+			case "author":
+				if !username.MatchString(value) {
+					return nil, bad("Enter a username such as author:marta.")
+				}
+				add("by-stories:" + value)
+				continue
+			case "tema":
+				if !listed(themes, value) {
+					return nil, bad("Choose a theme from the list.")
+				}
+				add("theme:" + value)
+				continue
+			case "zona":
+				if !listed(zones, value) {
+					return nil, bad("Choose a zone from the list.")
+				}
+				add("zone:" + value)
+				continue
+			case "tipo":
+				if value != "resoconto" {
+					return nil, bad("Use tipo:resoconto to find trip reports.")
+				}
+				add("trips")
+				continue
+			}
+		}
+		for _, word := range terms(part) {
+			add("word:" + word)
+		}
+	}
+	if len(keys) == 0 {
+		return nil, bad("Search for a word of at least two characters.")
+	}
+	if len(keys) > maxSearchKeys {
+		return nil, bad("Use up to eight words and filters.")
+	}
+	return keys, nil
 }
 
 // Match the submitted hostname exactly, treating www as an alias. Paths,

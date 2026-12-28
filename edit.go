@@ -22,7 +22,7 @@ func (r row) ownsItem() bool {
 }
 
 func (r row) CanEdit() bool {
-	return r.ownsItem() && r.Now-r.Item.Time < editWindow
+	return r.ownsItem() && r.Now-r.Item.Time < r.Item.editWindow()
 }
 
 func (r row) CanDelete() bool {
@@ -152,7 +152,7 @@ func (q *request) changeItem(path string, f url.Values) error {
 			unchanged = text == it.Text
 		}
 		// Avoid a write and guest cache eviction for unmodified forms.
-		if unchanged && f.Get("version") == num(it.Version) && q.Now-it.Time < editWindow {
+		if unchanged && f.Get("version") == num(it.Version) && q.Now-it.Time < it.editWindow() {
 			return q.afterEdit(it)
 		}
 	} else if path == "/anonymize" {

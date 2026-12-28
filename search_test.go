@@ -107,7 +107,7 @@ func TestDomainSearch(t *testing.T) {
 		!strings.Contains(search("from", 200), ">From example.org</a>") {
 		t.Fatal("subdomain, empty result or ordinary title search failed")
 	}
-	for _, q := range []string{"site:", "site:example.org/path", "site:example.org extra", "site:https://example.org", "site:a..org"} {
+	for _, q := range []string{"site:", "site:example.org/path", "site:https://example.org", "site:a..org"} {
 		page := search(q, 400)
 		if !strings.Contains(page, `name="q" value="`+q+`"`) || !strings.Contains(page, "Enter a domain") {
 			t.Errorf("missing editable query or feedback for %q", q)
@@ -150,7 +150,7 @@ func TestAuthorSearch(t *testing.T) {
 		!strings.Contains(search("author", 200), ">Author interview with user_1</a>") {
 		t.Fatal("unknown author or plain keyword lookup failed")
 	}
-	for _, q := range []string{"author:", "author:ab", "author:_name", "author:ghost-abcdef", "author:user_1 extra", "author:user_1:foo"} {
+	for _, q := range []string{"author:", "author:ab", "author:_name", "author:ghost-abcdef", "author:user_1:foo"} {
 		page := search(q, 400)
 		if !strings.Contains(page, `name="q" value="`+q+`"`) || !strings.Contains(page, "Enter a username") {
 			t.Errorf("missing editable query or feedback for %q", q)
