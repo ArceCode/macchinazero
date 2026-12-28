@@ -100,6 +100,10 @@ func (p *page) headerControls(checks []pendingRole) error {
 			return err
 		}
 		fields = append(fields, &p.PendingReviews)
+		if err := c.Send("ZCOUNT", p.prefix+"drafts", "("+num(p.Now), "+inf"); err != nil {
+			return err
+		}
+		fields = append(fields, &p.PendingDrafts)
 	} else {
 		for _, sub := range p.User.Moderates {
 			if err := c.Send("ZCARD", p.prefix+"check:"+sub); err != nil {

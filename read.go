@@ -42,6 +42,10 @@ type page struct {
 	ReviewURL      string
 	ReviewCounts   map[string]int
 	Notes          []privateNote
+	Drafts         []*draft
+	Rejected       []*draft
+	PendingDrafts  int
+	DraftStory     int64 // Published by the previous request.
 	RequestCount   int
 	Counts         accountStats
 	Founders       []string
@@ -258,7 +262,7 @@ func (q *request) read(path string) error {
 		target := url.URL{Path: "/admins", RawQuery: q.r.URL.RawQuery}
 		http.Redirect(q.w, q.r, target.String(), http.StatusPermanentRedirect)
 		return nil
-	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/admins", "/founders":
+	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/bozze", "/admins", "/founders":
 		if q.User == nil {
 			return q.loginRedirect()
 		}
@@ -306,6 +310,10 @@ func (q *request) read(path string) error {
 			}
 		case "/activity":
 			p.Title, key = q.lang.text("account.contributions"), "by:"+q.viewer()
+		case "/bozze":
+			if err := p.draftPage(args, pageNo); err != nil {
+				return err
+			}
 		case "/admins":
 			if err := p.moderatorPage(args); err != nil {
 				return p.roleError(err)

@@ -1,8 +1,8 @@
 # Impostazioni delle notizie automatiche. Le righe con # sono commenti.
 # I percorsi partono dalla cartella di questo file.
 
-# true: ogni notizia aspetta la tua approvazione.
-# false: pubblica da solo. Le notizie con un avviso ti aspettano comunque.
+# true: ogni notizia aspetta un moderatore nella pagina /bozze del sito.
+# false: pubblica da solo. Le notizie con un avviso aspettano comunque.
 approvazione = true
 
 giorni = 3                  # Ignora gli articoli più vecchi.
@@ -13,10 +13,6 @@ pausa_secondi = 5           # Attesa tra una richiesta e l'altra.
 [sito]
 bot = "notizie"
 comando = ["../macchinazero"]          # Per la demo: ["../macchinazero", "-demo"]
-
-[pagina]
-indirizzo = "127.0.0.1"                # Indirizzo LAN del computer per aprirla dal telefono.
-porta = 8090
 
 # Modello che sceglie e riassume. La chiave non va scritta qui: usa
 # "python3 notizie.py chiave". I prezzi sono in dollari per milione di token

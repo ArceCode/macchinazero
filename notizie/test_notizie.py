@@ -8,15 +8,11 @@ import http.server
 import io
 import json
 import re
-import stat
 import sys
 import tempfile
 import threading
 import time
 import unittest
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -25,11 +21,14 @@ import notizie as n
 SITO = """import json, sys
 from pathlib import Path
 limite = Path(__file__).with_name('limite').exists()
+esiti = Path(__file__).with_name('esiti')
+esiti = json.loads(esiti.read_text()) if esiti.exists() else {}
+bozze = '-draft' in sys.argv
 with open(Path(__file__).with_name('ricevute'), 'a') as f:
     for riga in sys.stdin:
         p = json.loads(riga)
         f.write(riga)
-        stato = 'limit' if limite else 'published'
+        stato = esiti.get(p['url'], 'pending') if bozze else 'limit' if limite else 'published'
         print(json.dumps({'url': p['url'], 'status': stato, 'path': '/p/1'}))
 """
 
@@ -90,8 +89,6 @@ pausa_secondi = 0
 max_analisi_al_giorno = {tetto}
 [sito]
 comando = ["{sys.executable}", "{self.dir}/sito.py"]
-[pagina]
-porta = 0
 [llm]
 fornitore = "{fornitore}"
 modello = "prova"
@@ -134,7 +131,7 @@ feed = "{self.base}/feed"
         cfg = self.cfg()
         r, = self.raccogli(cfg)
         self.assertEqual((r["stato"], r["avviso"]), ("bozza", ""))
-        self.assertEqual(self.ricevute(), [])
+        self.assertEqual([b["title"] for b in self.ricevute()], [BUONA["titolo"]])
         self.feed = self.feed.replace(b"utm_source=x", b"utm_source=y")
         self.assertEqual(len(self.raccogli(cfg)), 1)
         self.assertEqual(len(self.richieste), 1)
@@ -168,7 +165,7 @@ feed = "{self.base}/feed"
         self.risposte = [BUONA, {**BUONA, "riassunto": "Costa 99 euro."}]
         stati = [r["stato"] for r in self.raccogli(self.cfg(approvazione=False))]
         self.assertEqual(stati, ["pubblicata", "bozza"])
-        self.assertEqual(self.ricevute()[0]["theme"], "bici")
+        self.assertEqual([("source" in r, r["theme"]) for r in self.ricevute()], [(True, "bici"), (False, "bici")])
 
     def test_limite_del_sito_lascia_in_coda(self):
         (self.dir / "limite").touch()
@@ -276,39 +273,32 @@ feed = "{self.base}/feed"
         self.assertEqual([r["riassunto"] for r in self.raccogli(cfg)], ["Leggi l’articolo su Prova."])
         cfg.approvazione = False
         self.raccogli(cfg)
-        self.assertEqual([(r["title"], r["summary"]) for r in self.ricevute()], [(BUONA["titolo"], "Leggi l’articolo su Prova.")])
+        self.assertEqual([(r["link_only"], r["summary"]) for r in self.ricevute() if "source" in r][-1],
+                         (True, "Leggi l’articolo su Prova."))
+        self.assertEqual([r["summary"] for r in self.ricevute() if "source" not in r], ["Leggi l’articolo su Prova."])
 
-    def test_pagina(self):
-        self.risposte = [{**BUONA, "titolo": "<script>alert(1)</script>"}]
+    def test_decisioni_del_sito(self):
+        self.feed = rss([(f"T{i} 12", f"https://a.example/{i}", "Testo", time.time()) for i in range(6)])
         cfg = self.cfg()
+        cfg.fonti[0]["credito"] = "Fonte: Ente."
+        self.assertEqual({r["stato"] for r in self.raccogli(cfg)}, {"bozza"})
+        b = self.ricevute()[0]
+        self.assertEqual((b["source"], b["original"], b["credit"], b["link_only"]), ("Prova", "T0 12", "Fonte: Ente.", False))
+        self.assertAlmostEqual(b["expires"], time.time() + 5 * n.GIORNO, delta=60)
+        esiti = ["published", "rejected", "expired", "duplicate", "pending", "full"]
+        (self.dir / "esiti").write_text(json.dumps({f"https://a.example/{i}": e for i, e in enumerate(esiti)}))
+        self.assertEqual([r["stato"] for r in self.raccogli(cfg)],
+                         ["pubblicata", "scartata", "scaduta", "doppione", "bozza", "bozza"])
         self.raccogli(cfg)
-        server = n.crea_pagina(cfg)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        base = f"http://127.0.0.1:{server.server_port}/"
-        self.assertEqual(stat.S_IMODE((self.dir / "pagina.key").stat().st_mode), 0o600)
-        for url in (base, base + "?k=sbagliata"):
-            with self.assertRaises(urllib.error.HTTPError) as e:
-                urllib.request.urlopen(url)
-            self.assertEqual(e.exception.code, 403)
-        web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
-        testo = web.open(base + "?k=" + n.segreto(cfg)).read().decode()
-        self.assertNotIn("<script>", testo)
-        token = re.search(r'name="t" value="(\w+)"', testo)[1]
+        self.assertEqual([r["url"][-1] for r in self.ricevute()[-2:]], ["4", "5"])
+        self.assertEqual(len(self.ricevute()), 14)
 
-        def manda(**campi):
-            return web.open(base, urllib.parse.urlencode({"id": 1, **campi}).encode()).read().decode()
-
-        with self.assertRaises(urllib.error.HTTPError):
-            manda(azione="pubblica")
-        self.assertIn("Scartata", manda(t=token, azione="scarta"))
-        self.assertIn("Di nuovo", manda(t=token, azione="ripristina"))
-        dati = {"t": token, "azione": "pubblica", "titolo": "Corretto", "riassunto": "Testo", "tema": "bici", "zona": ""}
-        self.assertIn("Controlla", manda(**{**dati, "titolo": ""}))
-        self.assertIn("Pubblicata", manda(**dati))
-        self.assertIn("Già decisa", manda(**dati))
-        self.assertEqual([r["title"] for r in self.ricevute()], ["Corretto"])
+    def test_sito_non_aggiornato(self):
+        cfg = self.cfg()
+        cfg.comando = [sys.executable, "-c", "import sys; sys.exit('flag provided but not defined: -draft')"]
+        with self.assertRaisesRegex(n.Errore, "not defined"):
+            self.raccogli(cfg)
+        self.assertEqual(self.righe(cfg)[0]["stato"], "bozza")
 
 
 if __name__ == "__main__":

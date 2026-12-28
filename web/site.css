@@ -950,6 +950,8 @@ footer .theme-picker>div {inset:auto auto 100% 0}
 .review-option label {color:var(--ink)}
 .review-option label+button {align-self:end}
 .review .pager {padding-inline:0}
+.drafts .check details {margin:0}
+.drafts .check label {display:block;margin-top:12px}
 @media(max-width:760px) {
   .review-item,.review-option {grid-template-columns:minmax(0,1fr);gap:12px}
   .review-item .check {padding:12px 14px}

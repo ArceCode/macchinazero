@@ -1,0 +1,59 @@
+{{define "drafts"}}
+<section class="panel review drafts">
+  <div class="panel-heading">
+    <h1>{{.Title}}</h1>
+    {{if .PendingDrafts}}<strong>{{.PendingDrafts}} {{if eq .PendingDrafts 1}}{{t "drafts.one"}}{{else}}{{t "drafts.many"}}{{end}}</strong>{{end}}
+  </div>
+  {{if .Message}}<p class="notice" role="status">{{.Message}}{{if .DraftStory}} <a href="/item/{{.DraftStory}}">{{t "drafts.open_story"}}</a>{{end}}</p>{{end}}
+  <p>{{t "drafts.intro"}}</p>
+  {{range .Drafts}}
+    <article class="review-item" id="d{{.ID}}">
+      <div>
+        <div class="meta">
+          <span>{{.Source}}</span>
+          {{with .Theme}}<span>{{theme .}}</span>{{end}}
+          {{with .Zone}}<span>{{zone .}}</span>{{end}}
+          <span>{{t "drafts.expires"}} {{date .Expires}}</span>
+        </div>
+        <h2>{{.Title}}</h2>
+        <div class="body">{{.Summary}}</div>
+        {{with .Credit}}<p><small>{{.}}</small></p>{{end}}
+        {{with .Notice}}<p class="notice">{{.}}</p>{{end}}
+        <a class="review-context" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{t "drafts.read_source"}}</a>
+      </div>
+      <form method="post" action="/bozze" class="check">
+        {{template "csrf" $}}<input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="version" value="{{.Version}}">
+        <details>
+          <summary>{{t "drafts.edit"}}</summary>
+          {{with .Original}}<p>{{t "drafts.original"}} {{.}}</p>{{end}}
+          <label>{{t "drafts.title"}}<input name="title" maxlength="140" value="{{.Title}}"></label>
+          {{if .LinkOnly}}<p>{{t "drafts.link_only"}}</p>
+          {{else}}<label>{{t "drafts.summary"}}<textarea name="summary" rows="6" maxlength="{{.SummaryLimit}}">{{.Summary}}</textarea></label>{{end}}
+          {{$chosen := .}}
+          <label>{{t "topics.theme"}}<select name="theme"><option value="">{{t "topics.none"}}</option>{{range $.Themes}}<option value="{{.}}"{{if eq . $chosen.Theme}} selected{{end}}>{{theme .}}</option>{{end}}</select></label>
+          <label>{{t "topics.zone"}}<select name="zone"><option value="">{{t "topics.none"}}</option>{{range $.Zones}}<option value="{{.}}"{{if eq . $chosen.Zone}} selected{{end}}>{{zone .}}</option>{{end}}</select></label>
+        </details>
+        <div class="review-actions">
+          <button name="action" value="publish">{{t "drafts.publish"}}</button>
+          <button name="action" value="reject" class="secondary">{{t "drafts.reject"}}</button>
+        </div>
+      </form>
+    </article>
+  {{else}}
+    <div class="empty">{{t "drafts.empty"}}</div>
+  {{end}}
+  {{template "pager" .}}
+  {{if .Rejected}}
+    <details class="review-section">
+      <summary>{{t "drafts.rejected"}}</summary>
+      {{range .Rejected}}
+        <form method="post" action="/bozze" class="review-option">
+          {{template "csrf" $}}<input type="hidden" name="id" value="{{.ID}}">
+          <p>{{.Title}} · {{.Source}}</p>
+          <button name="action" value="restore" class="secondary">{{t "drafts.restore"}}</button>
+        </form>
+      {{end}}
+    </details>
+  {{end}}
+</section>
+{{end}}

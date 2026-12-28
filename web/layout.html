@@ -135,6 +135,9 @@
     <strong>{{t "layout.review"}}</strong>
   </a>
   {{end}}
+  {{if and .PendingDrafts (ne .Path "/bozze")}}
+  <a class="review-alert" href="/bozze"><span>{{.PendingDrafts}} {{if eq .PendingDrafts 1}}{{t "drafts.one"}}{{else}}{{t "drafts.many"}}{{end}}</span><strong>{{t "layout.review"}}</strong></a>
+  {{end}}
 </header>
 <main id="main">
 {{if $earlyControls}}<script src="/static/controls.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}"></script>{{end}}
@@ -142,6 +145,7 @@
 {{if eq .View "chat"}}{{template "chat" .}}
 {{else if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "review" "moderate"}}{{template "review" .}}
+{{else if eq .View "drafts"}}{{template "drafts" .}}
 {{else if eq .View "thread"}}{{template "thread" .}}
 {{else if eq .View "account"}}{{template "account" .}}
 {{else if or (eq .View "admins") (eq .View "founders")}}{{template "role-page" .}}
@@ -227,6 +231,7 @@
     {{if and .User (not .CurrentSub)}}<a href="/admins">{{t "footer.admins"}}</a>{{end}}
     <a href="{{.ScopedURL "/modlog"}}">{{t "footer.moderation_log"}}</a>
     {{if and .CurrentSub (.User.FounderOf .CurrentSub)}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} {{t "footer.founders"}}</a>{{end}}
+    {{if .User.HomeModerator}}<a href="/bozze">{{t "footer.drafts"}}</a>{{end}}
     {{if .User.CanModerate ""}}<a href="/server">{{t "footer.server_info"}}</a>{{end}}
   </div>
   <div class="rss-links">

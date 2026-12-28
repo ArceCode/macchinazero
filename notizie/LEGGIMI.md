@@ -1,8 +1,8 @@
 # Notizie automatiche
 
 `notizie.py` legge i feed RSS, fa scegliere e riassumere gli articoli a un modello
-linguistico e ti mostra le bozze. Quelle che approvi finiscono sul sito, con il
-link alla fonte. Serve Python 3.11 o successivo, senza altri pacchetti.
+linguistico e consegna le bozze al sito. Quelle che un moderatore approva escono
+in Home, con il link alla fonte. Serve Python 3.11 o successivo, senza altri pacchetti.
 
 Al modello arrivano solo il titolo e un estratto dell'articolo, al massimo 1.500
 caratteri. Sul sito non finiscono né il testo integrale né le foto.
@@ -15,10 +15,7 @@ Dalla cartella `notizie`, con il sito già compilato (`make build`):
     ../macchinazero -bot notizie   # crea l'account che pubblica, una volta sola
     python3 notizie.py chiave      # incolla la chiave API, non si vede
     python3 notizie.py confronta   # facoltativo: più modelli sugli stessi 10 articoli
-    python3 notizie.py raccogli
-    python3 notizie.py approva     # tiene accesa la pagina di approvazione
-
-In un altro terminale `python3 notizie.py link` mostra l'indirizzo da aprire.
+    python3 notizie.py raccogli    # poi apri /bozze sul sito
 
 La chiave si salva in `llm.key`, leggibile solo da te ed esclusa da Git. Imposta
 anche un limite di spesa sul sito del fornitore.
@@ -26,19 +23,25 @@ anche un limite di spesa sul sito del fornitore.
 Lo script usa il `REDIS_URL` del sito. `make demo` usa un Redis temporaneo in
 `/tmp/macchinazero.*/redis.sock`: per provare lì imposta `REDIS_URL` con quel
 percorso e in `notizie.toml` scrivi `comando = ["../macchinazero", "-demo"]`.
-Al riavvio della demo le notizie pubblicate si perdono.
+Al riavvio della demo le notizie pubblicate si perdono. Le bozze ancora da approvare
+tornano al `raccogli` successivo.
 
 ## Approvare
 
-Ogni bozza ha i pulsanti Pubblica e Scarta, e Modifica per correggere il testo.
-Un riquadro giallo segnala numeri che non compaiono nell'estratto della fonte:
-controllali prima di pubblicare. In fondo ci sono gli articoli scartati dall'AI,
-con il motivo.
+Le bozze sono sul sito, nella pagina `/bozze`. La vede solo chi modera la Home: i
+fondatori del sito, come `operator`, e gli admin che nominano. Dopo l'accesso un
+avviso in alto dice quante notizie aspettano, e il link resta in fondo a ogni pagina.
 
-Per usare la pagina dal telefono, in `notizie.toml` metti in `[pagina]` l'indirizzo
-LAN del computer. Il link contiene la chiave della pagina: non condividerlo. La
-connessione non è cifrata, quindi usala solo sulla rete di casa e non aprirla su
-Internet. Per cambiare la chiave elimina `pagina.key` e riavvia la pagina.
+Ogni bozza ha i pulsanti Pubblica e Scarta, e Modifica per correggere il testo.
+Un riquadro segnala numeri che non compaiono nell'estratto della fonte: controllali
+prima di pubblicare. Le bozze scartate si possono ripristinare in fondo alla
+pagina. Se due moderatori scelgono insieme, vale la prima scelta.
+
+`raccogli` consegna le bozze e legge le decisioni prese sul sito, quindi `stato` è
+aggiornato all'ultimo giro. Le bozze che erano nella vecchia pagina di approvazione
+passano al sito da sole al primo `raccogli`, quelle già scartate no.
+
+`python3 notizie.py scarti` mostra gli articoli scartati dall'AI, con il motivo.
 
 Quando ti fidi delle scelte, metti `approvazione = false`: le notizie escono da
 sole, tranne quelle con un avviso.
@@ -50,14 +53,13 @@ Dopo aver cambiato il filtro puoi far rivalutare gli scarti dell'AI ancora nei f
 
 ## Farlo girare da solo
 
-I file in `systemd/` raccolgono le notizie ogni tre ore, dalle 7 alle 22, e
-tengono accesa la pagina. Controlla prima il percorso e `REDIS_URL` nei due file
-`.service`.
+I file in `systemd/` raccolgono le notizie ogni tre ore, dalle 7 alle 22. Controlla
+prima il percorso e `REDIS_URL` nel file `.service`.
 
     mkdir -p ~/.config/systemd/user
     cp systemd/* ~/.config/systemd/user/
     systemctl --user daemon-reload
-    systemctl --user enable --now notizie-raccogli.timer notizie-approva.service
+    systemctl --user enable --now notizie-raccogli.timer
     loginctl enable-linger
 
 Per vedere che cosa ha fatto: `journalctl --user -u notizie-raccogli` e

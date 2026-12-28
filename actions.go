@@ -330,6 +330,8 @@ func (q *request) post(path string, f url.Values) error {
 		return q.cardAction(path, f)
 	case "/review":
 		return q.decide(f)
+	case "/bozze":
+		return q.decideDraft(f)
 	case "/admins", "/moderators": // Also accept forms opened before the rename.
 		return q.changeModerator(f)
 	case "/founders":

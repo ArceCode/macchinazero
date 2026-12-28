@@ -66,8 +66,29 @@ up, for example from cron. The page tells readers that a language model wrote
 the summary. The site itself never fetches the feeds or calls the model.
 
 `notizie/` contains such a script. It reads RSS feeds, asks a language model to
-choose and summarize, and waits for approval on a small private page. See
+choose and summarize, and queues the result for approval. See
 [its instructions](notizie/LEGGIMI.md) (in Italian).
+
+### Approval
+
+    ./macchinazero -draft notizie < drafts.jsonl
+
+queues links instead of publishing them. Home founders and Home admins publish,
+edit or reject them at `/bozze`. They see a notice in the header and a link in
+the footer. Community moderators and members can't open the page.
+
+Each line has the fields above, a required `source` name and the optional fields
+
+- `original`, the title of the source, and `notice`, a warning. Both are only for moderators
+- `credit`, added after the summary. The limit of 600 characters includes it
+- `link_only`, when the summary can't be edited and the title must differ from `original`
+- `expires`, a Unix time at most 30 days ahead. The default is five days
+
+The answer is `pending`, `published` (with `id` and `path`), `rejected`, `expired`,
+`duplicate`, `invalid`, or `full` when 500 drafts are waiting. Send the same line
+again at any time to learn what was decided. The site remembers a decision for
+30 days after the deadline. Publishing follows the same rules as `-publish`,
+including the 20 posts in 24 hours.
 
 ## Themes, zones and trip reports
 

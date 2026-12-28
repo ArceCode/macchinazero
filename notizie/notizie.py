@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Legge i feed RSS, fa scegliere e riassumere le notizie a un modello
-linguistico e, dopo l'approvazione, le passa a `macchinazero -publish`.
+linguistico e le passa al sito, dove un moderatore le approva.
 
 Usa solo la libreria standard di Python (3.11 o successivo).
 Le istruzioni sono in LEGGIMI.md, le impostazioni in notizie.toml.
@@ -11,16 +11,11 @@ import email.utils
 import fcntl
 import getpass
 import hashlib
-import hmac
 import html
 import html.parser
-import http.cookies
-import http.server
 import json
 import os
 import re
-import secrets
-import signal
 import sqlite3
 import subprocess
 import sys
@@ -130,10 +125,6 @@ class Impostazioni:
         if "/" in self.comando[0]:
             self.comando[0] = str((self.cartella / self.comando[0]).resolve())
 
-        pagina = dati.get("pagina", {})
-        self.indirizzo = pagina.get("indirizzo", "127.0.0.1")
-        self.porta = pagina.get("porta", 8090)
-
         llm = dati.get("llm", {})
         self.fornitore = llm.get("fornitore", "openrouter")
         if self.fornitore not in FORNITORI:
@@ -169,8 +160,8 @@ class Impostazioni:
 
 # -------------------------------------------------------------------- Archivio
 
-# Stati di un articolo: scartata_ai, bozza, scartata, approvata, pubblicata,
-# doppione, errore, scaduta.
+# Stati di un articolo: scartata_ai, bozza (aspetta un moderatore), scartata,
+# approvata (in coda, senza approvazione), pubblicata, doppione, errore, scaduta.
 def apri_archivio(percorso):
     nuovo = not percorso.exists()
     db = sqlite3.connect(percorso, timeout=30, isolation_level=None)
@@ -528,7 +519,7 @@ def togli_riassunti(cfg, db):
     """Vale anche per le notizie raccolte prima di scegliere solo titolo e link."""
     for f in cfg.fonti:
         if f.get("solo_titolo"):
-            db.execute("UPDATE articoli SET riassunto=? WHERE fonte=? AND stato IN ('bozza','scartata','approvata')",
+            db.execute("UPDATE articoli SET riassunto=? WHERE fonte=? AND stato IN ('bozza','approvata')",
                        (rimando(f["nome"]), f["nome"]))
 
 
@@ -538,8 +529,6 @@ def raccogli(cfg):
     chiave = cfg.chiave()
     with blocco(cfg, "raccolta"):
         db, ora = apri_archivio(cfg.archivio), int(time.time())
-        db.execute("UPDATE articoli SET stato='scaduta', deciso=? WHERE stato='bozza' AND creato<?",
-                   (ora, ora - cfg.scadenza * GIORNO))
         db.execute("DELETE FROM tentativi WHERE quando<?", (ora - 30 * GIORNO,))
         togli_riassunti(cfg, db)
         bozze = scarti = 0
@@ -571,7 +560,7 @@ def raccogli(cfg):
                     continue
                 r = {"pubblica": False, "motivo": str(e)}
             if r["pubblica"]:
-                # Senza approvazione, una bozza con un avviso aspetta comunque una persona.
+                # Senza approvazione, una bozza con un avviso aspetta comunque un moderatore.
                 stato = "bozza" if cfg.approvazione or r["avviso"] else "approvata"
                 bozze += 1
             else:
@@ -582,10 +571,11 @@ def raccogli(cfg):
                        (a["chiave"], a["url"], a["fonte"], a["titolo"], ora, stato, r["motivo"], r.get("titolo", ""),
                         r.get("riassunto", ""), r.get("tema", ""), r.get("zona", ""), r.get("avviso", ""), a["credito"]))
         print(f"{bozze} notizie scelte, {scarti} scartate")
+        consegna(cfg, db)
         pubblica(cfg, db)
         attesa = db.execute("SELECT COUNT(*) FROM articoli WHERE stato='bozza'").fetchone()[0]
         if attesa:
-            print(f"{attesa} da approvare")
+            print(f"{attesa} da approvare sul sito, nella pagina /bozze")
 
 
 # --------------------------------------------------------------- Pubblicazione
@@ -595,23 +585,53 @@ def con_credito(r):
     return (r["riassunto"] + " " + r["credito"]).strip()
 
 
+def passa_al_sito(cfg, opzione, righe):
+    """Una riga JSON per notizia. Restituisce gli esiti e l'eventuale errore."""
+    ingresso = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in righe)
+    try:
+        p = subprocess.run(cfg.comando + [opzione, cfg.bot], input=ingresso, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Errore(f"Non riesco a usare il sito: {e}")
+    return [json.loads(r) for r in p.stdout.splitlines()], pulisci(p.stderr)[-300:] if p.returncode else ""
+
+
+def consegna(cfg, db):
+    """Mette le bozze nella pagina dei moderatori e legge che cosa hanno deciso.
+    Il sito riconosce quelle già ricevute: rimandarle non crea doppioni."""
+    with blocco(cfg, "pubblicazione"):
+        righe = db.execute("SELECT * FROM articoli WHERE stato='bozza' ORDER BY id").fetchall()
+        if not righe:
+            return
+        solo_titolo = {f["nome"] for f in cfg.fonti if f.get("solo_titolo")}
+        esiti, errore = passa_al_sito(cfg, "-draft", [
+            {"title": r["titolo"], "url": r["url"], "summary": r["riassunto"], "theme": r["tema"], "zone": r["zona"],
+             "source": r["fonte"], "original": r["originale"], "notice": r["avviso"], "credit": r["credito"],
+             "link_only": r["fonte"] in solo_titolo, "expires": r["creato"] + cfg.scadenza * GIORNO} for r in righe])
+        stati = {"published": "pubblicata", "rejected": "scartata", "expired": "scaduta",
+                 "duplicate": "doppione", "invalid": "errore"}
+        for r, esito in zip(righe, esiti):
+            stato = stati.get(esito["status"])
+            if stato:  # "pending" e "full" restano bozze e si rimandano al prossimo giro.
+                db.execute("UPDATE articoli SET stato=?, deciso=?, pagina=?, motivo=CASE WHEN ?<>'' THEN ? ELSE motivo END WHERE id=?",
+                           (stato, int(time.time()), esito.get("path", ""), esito.get("error", ""), esito.get("error", ""), r["id"]))
+        if any(e["status"] == "full" for e in esiti):
+            print("La pagina delle bozze è piena: le altre aspettano il prossimo giro", file=sys.stderr)
+        if errore:
+            raise Errore("Il sito non ha accettato le bozze: " + errore)
+
+
 def pubblica(cfg, db):
-    """Passa al sito le notizie approvate. Quelle oltre il limite restano in coda."""
+    """Senza approvazione, pubblica subito. Le notizie oltre il limite restano in coda."""
     with blocco(cfg, "pubblicazione"):
         righe = db.execute("SELECT * FROM articoli WHERE stato='approvata' ORDER BY deciso, id").fetchall()
         if not righe:
             return
-        ingresso = "".join(json.dumps({"title": r["titolo"], "url": r["url"], "summary": con_credito(r),
-                                       "theme": r["tema"], "zone": r["zona"]}, ensure_ascii=False) + "\n" for r in righe)
-        try:
-            p = subprocess.run(cfg.comando + ["-publish", cfg.bot], input=ingresso, capture_output=True,
-                               text=True, timeout=120)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            raise Errore(f"Non riesco a usare il sito: {e}")
+        esiti, errore = passa_al_sito(cfg, "-publish", [
+            {"title": r["titolo"], "url": r["url"], "summary": con_credito(r), "theme": r["tema"], "zone": r["zona"]}
+            for r in righe])
         stati = {"published": "pubblicata", "duplicate": "doppione", "invalid": "errore"}
         conta = 0
-        for r, riga in zip(righe, p.stdout.splitlines()):
-            esito = json.loads(riga)
+        for r, esito in zip(righe, esiti):
             stato = stati.get(esito["status"])
             if stato:  # "limit" resta approvata e si riprova al prossimo giro.
                 db.execute("UPDATE articoli SET stato=?, pagina=?, motivo=CASE WHEN ?<>'' THEN ? ELSE motivo END WHERE id=?",
@@ -619,196 +639,22 @@ def pubblica(cfg, db):
                 conta += stato == "pubblicata"
         if conta:
             print(f"{conta} pubblicate sul sito")
-        if p.returncode:
-            raise Errore("Il sito non ha accettato le notizie: " + pulisci(p.stderr)[-300:])
+        if errore:
+            raise Errore("Il sito non ha accettato le notizie: " + errore)
 
 
-# ------------------------------------------------------- Pagina di approvazione
+# --------------------------------------------------------- Pagina di confronto
 
 STILE = """
-:root{color-scheme:light dark;--b:#0b6b6b;--l:#8883}
-body{font:17px/1.45 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:1rem}
-h1{font-size:1.3rem}h2{font-size:1.15rem;margin:.3rem 0}
-article{border:1px solid var(--l);border-radius:12px;padding:1rem;margin:1rem 0}
-small,.nota{opacity:.75;font-size:.85rem}.avviso{background:#e6a70033;padding:.5rem;border-radius:8px}
-label{display:block;margin:.6rem 0}input,textarea,select{font:inherit;width:100%;box-sizing:border-box;padding:.4rem}
-.azioni{display:flex;gap:.7rem;margin-top:1rem}button{font:inherit;flex:1;padding:.8rem;border-radius:10px;border:1px solid var(--b);background:none;color:inherit;cursor:pointer}
-button.si{background:var(--b);color:#fff;font-weight:600}summary{cursor:pointer;padding:.3rem 0}li{margin:.5rem 0}
-li button{padding:.3rem .6rem;flex:none}
+:root{color-scheme:light dark;--l:#8883}
+body{font:17px/1.45 system-ui,sans-serif;padding:1rem}small{opacity:.75}
+table{border-collapse:collapse}.avviso{background:#e6a70033;padding:.5rem;border-radius:8px}
+td,th{border:1px solid var(--l);padding:.6rem;vertical-align:top;text-align:left;min-width:14rem}
 """
-
-
-def scelta(nome, valori, attuale, vuoto):
-    voci = [("", vuoto)] if vuoto else []
-    voci += [(v, v.replace("-", " ").capitalize()) for v in valori]
-    return f'<select name="{nome}">' + "".join(
-        f'<option value="{v}"{" selected" if v == attuale else ""}>{t}</option>' for v, t in voci) + "</select>"
 
 
 def link_fonte(r):
     return f'<a href="{html.escape(r["url"])}" target="_blank" rel="noopener noreferrer">{html.escape(r["fonte"])}</a>'
-
-
-def pagina_bozze(db, token, messaggio=""):
-    e = html.escape
-    nascosti = f'<input type="hidden" name="t" value="{token}">'
-    out = [f'<!DOCTYPE html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-           f'<title>Notizie da approvare</title><style>{STILE}</style>']
-    bozze = db.execute("SELECT * FROM articoli WHERE stato='bozza' ORDER BY id DESC").fetchall()
-    out.append(f"<h1>{len(bozze)} da approvare</h1>" if bozze else "<h1>Nessuna notizia da approvare</h1>")
-    if messaggio:
-        out.append(f'<p role="status" class="avviso">{e(messaggio)}</p>')
-    for r in bozze:
-        zona = r["zona"].replace("-", " ").capitalize()
-        out.append(
-            f'<article><form method="post" action="/">{nascosti}<input type="hidden" name="id" value="{r["id"]}">'
-            f'<small>{e(r["tema"].capitalize())}{" · " + e(zona) if zona else ""} · {link_fonte(r)}</small>'
-            f'<h2>{e(r["titolo"])}</h2><p>{e(r["riassunto"])}</p>'
-            + (f'<p class="nota">{e(r["credito"])}</p>' if r["credito"] else "")
-            + (f'<p class="avviso">{e(r["avviso"])}</p>' if r["avviso"] else "")
-            + f'<details><summary>Modifica</summary><label>Titolo<input name="titolo" maxlength="{MAX_TITOLO}" value="{e(r["titolo"])}"></label>'
-            f'<label>Riassunto<textarea name="riassunto" rows="6" maxlength="{MAX_RIASSUNTO - len(r["credito"]) - 1}">{e(r["riassunto"])}</textarea></label>'
-            f'<label>Tema{scelta("tema", TEMI, r["tema"], "")}</label><label>Zona{scelta("zona", ZONE, r["zona"], "Nessuna")}</label>'
-            f'<p class="nota">Titolo originale: {e(r["originale"])}</p></details>'
-            '<div class="azioni"><button class="si" name="azione" value="pubblica">Pubblica</button>'
-            '<button name="azione" value="scarta">Scarta</button></div></form></article>')
-    coda = db.execute("SELECT COUNT(*) FROM articoli WHERE stato='approvata'").fetchone()[0]
-    if coda:
-        out.append(f'<p class="nota">{coda} approvate in coda, partono al prossimo giro.</p>')
-    errori = db.execute("SELECT * FROM articoli WHERE stato='errore' ORDER BY id DESC LIMIT 10").fetchall()
-    if errori:
-        out.append("<h2>Rifiutate dal sito</h2><ul>" + "".join(
-            f'<li>{e(r["titolo"])}: {e(r["motivo"])}</li>' for r in errori) + "</ul>")
-    mie = db.execute("SELECT * FROM articoli WHERE stato='scartata' ORDER BY deciso DESC LIMIT 10").fetchall()
-    if mie:
-        out.append("<details><summary>Scartate da te</summary><ul>" + "".join(
-            f'<li><form method="post" action="/">{nascosti}<input type="hidden" name="id" value="{r["id"]}">{e(r["titolo"])} '
-            '<button name="azione" value="ripristina">Ripristina</button></form></li>' for r in mie) + "</ul></details>")
-    ai = db.execute("SELECT * FROM articoli WHERE stato='scartata_ai' ORDER BY id DESC LIMIT 40").fetchall()
-    if ai:
-        out.append("<details><summary>Scartate dall’AI</summary><ul>" + "".join(
-            f'<li>{e(r["originale"])} ({link_fonte(r)})<br><small>{e(r["motivo"])}</small></li>' for r in ai) + "</ul></details>")
-    return "".join(out)
-
-
-def decidi(cfg, db, campi):
-    """Applica una scelta. Un secondo tocco sulla stessa notizia non fa nulla."""
-    azione, ora = campi.get("azione"), int(time.time())
-    try:
-        quale = int(campi.get("id", ""))
-    except ValueError:
-        return "Notizia non trovata."
-    if azione == "scarta":
-        n = db.execute("UPDATE articoli SET stato='scartata', deciso=? WHERE id=? AND stato='bozza'", (ora, quale)).rowcount
-        return "Scartata. Puoi ripristinarla in fondo alla pagina." if n else "Già decisa."
-    if azione == "ripristina":
-        db.execute("UPDATE articoli SET stato='bozza', creato=? WHERE id=? AND stato='scartata'", (ora, quale))
-        return "Di nuovo tra quelle da approvare."
-    if azione != "pubblica":
-        return "Scelta non valida."
-    titolo, riassunto = pulisci(campi.get("titolo", "")), pulisci(campi.get("riassunto", ""))
-    tema, zona = campi.get("tema"), campi.get("zona", "")
-    riga = db.execute("SELECT credito FROM articoli WHERE id=?", (quale,)).fetchone()
-    if not riga:
-        return "Notizia non trovata."
-    spazio = MAX_RIASSUNTO - len(riga["credito"]) - 1
-    if not 0 < len(titolo) <= MAX_TITOLO or not 0 < len(riassunto) <= spazio or tema not in TEMI or zona not in ZONE + [""]:
-        return "Controlla titolo e riassunto: sono vuoti o troppo lunghi."
-    n = db.execute("""UPDATE articoli SET stato='approvata', deciso=?, titolo=?, riassunto=?, tema=?, zona=?
-        WHERE id=? AND stato='bozza'""", (ora, titolo, riassunto, tema, zona, quale)).rowcount
-    if not n:
-        return "Già decisa."
-    try:
-        pubblica(cfg, db)
-    except Errore as e:
-        print(e, file=sys.stderr)
-    stato = db.execute("SELECT stato FROM articoli WHERE id=?", (quale,)).fetchone()[0]
-    return {"pubblicata": "Pubblicata sul sito.", "doppione": "Il link era già sul sito.",
-            "errore": "Il sito l’ha rifiutata, vedi sotto."}.get(stato, "Approvata. È in coda e parte al prossimo giro.")
-
-
-def segreto(cfg):
-    percorso = cfg.cartella / "pagina.key"
-    if not percorso.exists():
-        fd = os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(secrets.token_urlsafe(24))
-    return percorso.read_text().strip()
-
-
-def crea_pagina(cfg):
-    chiave = segreto(cfg)
-    token = hmac.new(chiave.encode(), b"modulo", "sha256").hexdigest()
-    uguale = lambda a, b: hmac.compare_digest(a.encode(), b.encode())
-
-    class Pagina(http.server.BaseHTTPRequestHandler):
-        timeout = 15
-        server_version, sys_version = "notizie", ""
-
-        def log_message(self, *a):
-            pass  # L'indirizzo contiene la chiave: non finisce nei log.
-
-        def manda(self, codice, corpo="", **testate):
-            dati = corpo.encode()
-            self.send_response(codice)
-            for k, v in {"Content-Type": "text/html; charset=utf-8", "Content-Length": str(len(dati)),
-                         "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
-                         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-                         **testate}.items():
-                self.send_header(k, v)
-            self.end_headers()
-            self.wfile.write(dati)
-
-        def autorizzato(self):
-            try:
-                c = http.cookies.SimpleCookie(self.headers.get("Cookie", "")).get("notizie")
-            except http.cookies.CookieError:
-                c = None
-            return c is not None and uguale(c.value, chiave)
-
-        def nega(self):
-            self.manda(403, '<!DOCTYPE html><meta charset="utf-8"><p>Apri il link completo mostrato da <code>python3 notizie.py link</code>.')
-
-        def do_GET(self):
-            u = urllib.parse.urlsplit(self.path)
-            if u.path != "/":
-                return self.manda(404)
-            q = dict(urllib.parse.parse_qsl(u.query))
-            if "k" in q:
-                if not uguale(q["k"], chiave):
-                    return self.nega()
-                return self.manda(303, Location="/", **{
-                    "Set-Cookie": f"notizie={chiave}; Path=/; Max-Age=7776000; HttpOnly; SameSite=Lax"})
-            if not self.autorizzato():
-                return self.nega()
-            db = apri_archivio(cfg.archivio)
-            try:
-                self.manda(200, pagina_bozze(db, token))
-            finally:
-                db.close()
-
-        def do_POST(self):
-            try:
-                lunghezza = int(self.headers.get("Content-Length", ""))
-            except ValueError:
-                lunghezza = -1
-            if not 0 <= lunghezza <= 20000:
-                return self.manda(400)
-            campi = dict(urllib.parse.parse_qsl(self.rfile.read(lunghezza).decode("utf-8", "replace")))
-            if not self.autorizzato() or not uguale(campi.get("t", ""), token):
-                return self.nega()
-            db = apri_archivio(cfg.archivio)
-            try:
-                self.manda(200, pagina_bozze(db, token, decidi(cfg, db, campi)))
-            finally:
-                db.close()
-
-    return http.server.ThreadingHTTPServer((cfg.indirizzo, cfg.porta), Pagina)
-
-
-def indirizzo_pagina(cfg):
-    host = cfg.indirizzo if cfg.indirizzo != "0.0.0.0" else "INDIRIZZO-DEL-COMPUTER"
-    return f"http://{host}:{cfg.porta}/?k={segreto(cfg)}"
 
 
 # --------------------------------------------------------------------- Comandi
@@ -885,23 +731,9 @@ def cmd_confronta(cfg):
     testate = "".join(f"<th>{e(m)}<br><small>{i} token letti, {u} scritti" + (f", {c:.5f} $" if noto else "") + "</small></th>"
                       for m, (i, u, c, noto) in totali.items())
     uscita = cfg.cartella / "confronto.html"
-    uscita.write_text(f'<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>Confronto modelli</title><style>{STILE}'
-                      "body{max-width:none}td,th{border:1px solid var(--l);padding:.6rem;vertical-align:top;text-align:left;min-width:14rem}"
-                      f"</style><table><tr><th>Articolo</th>{testate}</tr>{''.join(righe)}</table>")
+    uscita.write_text(f'<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>Confronto modelli</title><style>{STILE}</style>'
+                      f"<table><tr><th>Articolo</th>{testate}</tr>{''.join(righe)}</table>")
     print(f"Apri {uscita}")
-
-
-def cmd_approva(cfg):
-    db = apri_archivio(cfg.archivio)
-    togli_riassunti(cfg, db)
-    db.close()
-    server = crea_pagina(cfg)
-    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
-    print("Pagina attiva. Il link si ottiene con: python3 notizie.py link", flush=True)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
 
 def cmd_riesamina(cfg, fonte):
@@ -913,9 +745,16 @@ def cmd_riesamina(cfg, fonte):
     print(f"{n} scarti da rivalutare. Ora esegui: python3 notizie.py raccogli")
 
 
+def cmd_scarti(cfg):
+    """Gli ultimi articoli che il modello non ha ritenuto utili, con il motivo."""
+    db = apri_archivio(cfg.archivio)
+    for r in db.execute("SELECT * FROM articoli WHERE stato='scartata_ai' ORDER BY id DESC LIMIT 40"):
+        print(f"{r['fonte']}: {r['originale']}\n      {r['motivo']}\n      {r['url']}")
+
+
 def cmd_stato(cfg):
     db = apri_archivio(cfg.archivio)
-    nomi = {"bozza": "da approvare", "approvata": "in coda", "pubblicata": "pubblicate", "scartata": "scartate da te",
+    nomi = {"bozza": "da approvare", "approvata": "in coda", "pubblicata": "pubblicate", "scartata": "scartate da un moderatore",
             "scartata_ai": "scartate dall'AI", "doppione": "già sul sito", "errore": "rifiutate dal sito", "scaduta": "scadute"}
     for r in db.execute("SELECT stato, COUNT(*) n FROM articoli GROUP BY stato ORDER BY n DESC"):
         print(f"{r['n']:6} {nomi.get(r['stato'], r['stato'])}")
@@ -928,13 +767,13 @@ def cmd_stato(cfg):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Notizie automatiche dai feed RSS")
     p.add_argument("--config", default=str(Path(__file__).resolve().parent / "notizie.toml"))
-    p.add_argument("comando", choices=["fonti", "chiave", "confronta", "raccogli", "approva", "link", "stato", "riesamina"])
+    p.add_argument("comando", choices=["fonti", "chiave", "confronta", "raccogli", "stato", "scarti", "riesamina"])
     p.add_argument("--fonte", default="", help="solo per riesamina: nome della fonte")
     a = p.parse_args(argv)
     try:
         cfg = Impostazioni(a.config)
-        {"fonti": cmd_fonti, "chiave": cmd_chiave, "confronta": cmd_confronta, "raccogli": raccogli, "approva": cmd_approva,
-         "link": lambda c: print(indirizzo_pagina(c)), "stato": cmd_stato,
+        {"fonti": cmd_fonti, "chiave": cmd_chiave, "confronta": cmd_confronta, "raccogli": raccogli,
+         "stato": cmd_stato, "scarti": cmd_scarti,
          "riesamina": lambda c: cmd_riesamina(c, a.fonte)}[a.comando](cfg)
     except Errore as e:
         print(e, file=sys.stderr)
