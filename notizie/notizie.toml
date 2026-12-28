@@ -25,9 +25,9 @@ porta = 8090
 # Se cambi fornitore usa il nome del modello del suo sito e la sua chiave.
 [llm]
 fornitore = "openrouter"
-modello = "anthropic/claude-haiku-5.5"
-prezzo_input = 0.10
-prezzo_output = 0.50
+modello = "mistralai/mistral-5-flash"
+prezzo_input = 0.084
+prezzo_output = 0.24
 
 # Modelli messi alla prova sugli stessi 10 articoli da "python3 notizie.py confronta".
 confronto = [
