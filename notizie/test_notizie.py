@@ -1,0 +1,257 @@
+"""python3 -m unittest discover notizie
+
+Feed, modello e sito sono finti e girano in locale: nessuna chiave, nessun costo.
+"""
+import contextlib
+import email.utils
+import http.server
+import io
+import json
+import re
+import stat
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notizie as n
+
+SITO = """import json, sys
+from pathlib import Path
+limite = Path(__file__).with_name('limite').exists()
+with open(Path(__file__).with_name('ricevute'), 'a') as f:
+    for riga in sys.stdin:
+        p = json.loads(riga)
+        f.write(riga)
+        stato = 'limit' if limite else 'published'
+        print(json.dumps({'url': p['url'], 'status': stato, 'path': '/p/1'}))
+"""
+
+BUONA = {"pubblica": True, "motivo": "utile", "titolo": "Nuova ciclovia sul Garda",
+         "riassunto": "Sul lago apre un tratto protetto di 12 km per chi pedala.", "tema": "bici", "zona": "veneto"}
+
+
+def rss(voci):
+    return ("<rss version='2.0'><channel>" + "".join(
+        f"<item><title>{t}</title><link>{u}</link><description><![CDATA[{d}]]></description>"
+        f"<pubDate>{email.utils.formatdate(q)}</pubDate></item>" for t, u, d, q in voci) + "</channel></rss>").encode()
+
+
+class Prova(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.risposte, self.richieste, self.codice = [], [], 200
+        self.feed = rss([("Garda, 12 km di pista", "https://a.example/1?utm_source=x", "<p>Aperti <b>12 km</b> di pista.</p>", time.time())])
+        prova = self
+
+        class Finto(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(prova.feed)
+
+            def do_POST(self):
+                corpo = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                prova.richieste.append((dict(self.headers), corpo))
+                self.send_response(prova.codice)
+                self.end_headers()
+                r = prova.risposte.pop(0) if prova.risposte else BUONA
+                r = r if isinstance(r, str) else json.dumps(r)
+                if "output_config" in corpo:
+                    d = {"content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": r}],
+                         "usage": {"input_tokens": 100, "output_tokens": 20}}
+                else:
+                    d = {"choices": [{"message": {"content": r}}], "usage": {"prompt_tokens": 100, "completion_tokens": 20, "cost": 0.0001}}
+                self.wfile.write(json.dumps(d).encode())
+
+        s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Finto)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        self.addCleanup(s.server_close)
+        self.addCleanup(s.shutdown)
+        self.base = f"http://127.0.0.1:{s.server_port}"
+        (self.dir / "sito.py").write_text(SITO)
+        (self.dir / "llm.key").write_text("segreta\n")
+
+    def cfg(self, approvazione=True, fornitore="anthropic", tetto=60):
+        f = self.dir / "notizie.toml"
+        f.write_text(f"""approvazione = {str(approvazione).lower()}
+pausa_secondi = 0
+max_analisi_al_giorno = {tetto}
+[sito]
+comando = ["{sys.executable}", "{self.dir}/sito.py"]
+[pagina]
+porta = 0
+[llm]
+fornitore = "{fornitore}"
+modello = "prova"
+confronto = ["uno/a", "due/b"]
+url = "{self.base}/llm"
+[[fonti]]
+nome = "Prova"
+feed = "{self.base}/feed"
+""")
+        return n.Impostazioni(f)
+
+    def raccogli(self, cfg):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            n.raccogli(cfg)
+        return self.righe(cfg)
+
+    def righe(self, cfg):
+        db = n.apri_archivio(cfg.archivio)
+        try:
+            return [dict(r) for r in db.execute("SELECT * FROM articoli ORDER BY id")]
+        finally:
+            db.close()
+
+    def ricevute(self):
+        f = self.dir / "ricevute"
+        return [json.loads(r) for r in f.read_text().splitlines()] if f.exists() else []
+
+    def test_elenchi_uguali_al_sito(self):
+        go = (Path(__file__).resolve().parent.parent / "topics.go").read_text()
+        for nome, valori in (("themes", n.TEMI), ("zones", n.ZONE)):
+            blocco = re.search(r"var %s = \[\]string\{(.*?)\}" % nome, go, re.S)[1]
+            self.assertEqual(re.findall(r'"([^"]+)"', blocco), valori)
+
+    def test_configurazione_consegnata(self):
+        cfg = n.Impostazioni(Path(__file__).with_name("notizie.toml"))
+        self.assertTrue(cfg.approvazione)
+        self.assertTrue(cfg.fonti and cfg.modello)
+
+    def test_aspetta_approvazione_e_non_ripete(self):
+        cfg = self.cfg()
+        r, = self.raccogli(cfg)
+        self.assertEqual((r["stato"], r["avviso"]), ("bozza", ""))
+        self.assertEqual(self.ricevute(), [])
+        self.feed = self.feed.replace(b"utm_source=x", b"utm_source=y")
+        self.assertEqual(len(self.raccogli(cfg)), 1)
+        self.assertEqual(len(self.richieste), 1)
+
+    def test_formato_richieste(self):
+        for fornitore in ("anthropic", "gemini", "openai", "openrouter"):
+            cfg = self.cfg(fornitore=fornitore)
+            n.chiedi(cfg, "segreta", {"fonte": "F", "titolo": "T", "estratto": "E"}, [])
+        a, g, o, r = self.richieste
+        self.assertEqual(a[0]["X-Api-Key"], "segreta")
+        self.assertEqual(a[1]["output_config"]["format"]["type"], "json_schema")
+        self.assertEqual(g[0]["Authorization"], "Bearer segreta")
+        self.assertIn("max_tokens", g[1])
+        self.assertIn("max_completion_tokens", o[1])
+        self.assertTrue(r[1]["response_format"]["json_schema"]["strict"])
+
+    def test_confronto(self):
+        cfg = self.cfg(fornitore="openrouter")
+        self.risposte = [BUONA, "non so"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            n.cmd_confronta(cfg)
+        self.assertEqual([r[1]["model"] for r in self.richieste], ["uno/a", "due/b"])
+        pagina = (self.dir / "confronto.html").read_text()
+        self.assertIn(BUONA["titolo"], pagina)
+        self.assertIn("risposta non valida", pagina)
+        self.assertEqual(self.righe(cfg), [])
+
+    def test_pubblica_da_solo_ma_trattiene_gli_avvisi(self):
+        self.feed = rss([(f"Titolo {i} 12 km", f"https://a.example/{i}", "Testo", time.time()) for i in range(2)])
+        self.risposte = [BUONA, {**BUONA, "riassunto": "Costa 99 euro."}]
+        stati = [r["stato"] for r in self.raccogli(self.cfg(approvazione=False))]
+        self.assertEqual(stati, ["pubblicata", "bozza"])
+        self.assertEqual(self.ricevute()[0]["theme"], "bici")
+
+    def test_limite_del_sito_lascia_in_coda(self):
+        (self.dir / "limite").touch()
+        cfg = self.cfg(approvazione=False)
+        self.assertEqual(self.raccogli(cfg)[0]["stato"], "approvata")
+        (self.dir / "limite").unlink()
+        self.assertEqual(self.raccogli(cfg)[0]["stato"], "pubblicata")
+
+    def test_tetto_giornaliero(self):
+        self.feed = rss([(f"T{i}", f"https://a.example/{i}", "Testo", time.time()) for i in range(5)])
+        self.raccogli(self.cfg(tetto=2))
+        self.assertEqual(len(self.richieste), 2)
+
+    def test_risposte_non_valide(self):
+        self.risposte = ["non so"] * 3
+        cfg = self.cfg()
+        self.assertEqual(self.raccogli(cfg), [])
+        self.raccogli(cfg)
+        self.assertEqual(self.raccogli(cfg)[0]["stato"], "scartata_ai")
+
+    def test_errori_del_modello(self):
+        cfg = self.cfg()
+        self.codice = 503
+        self.assertEqual(self.raccogli(cfg), [])
+        self.codice = 401
+        with self.assertRaisesRegex(n.Errore, "401"):
+            self.raccogli(cfg)
+        self.codice = 200
+        self.assertEqual(len(self.raccogli(cfg)), 1)
+
+    def test_controlli_sul_testo(self):
+        art = {"titolo": "Titolo", "estratto": "uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici"}
+        for campi in ({"riassunto": art["estratto"]}, {"tema": "auto"}, {"titolo": ""}, {"titolo": "x" * 141}, {"riassunto": None}):
+            with self.assertRaises(ValueError):
+                n.controlla(json.dumps({**BUONA, **campi}), art)
+        self.assertEqual(n.controlla(json.dumps({**BUONA, "zona": "marte"}), art)["zona"], "")
+        self.assertIn("12", n.controlla(json.dumps(BUONA), art)["avviso"])
+        self.assertFalse(n.controlla('```json\n{"pubblica": false, "motivo": "gara"}\n```', art)["pubblica"])
+
+    def test_feed(self):
+        ieri = time.time() - 30 * n.GIORNO
+        self.feed = rss([("Vecchio", "https://a.example/v", "x", ieri), ("Js", "javascript:alert(1)", "x", time.time())])
+        self.assertEqual(self.raccogli(self.cfg()), [])
+        atom = b"""<feed xmlns='http://www.w3.org/2005/Atom'><entry><title>A</title><link href='https://b.example/1'/>
+            <summary>S</summary><updated>2026-12-28T10:00:00+01:00</updated></entry></feed>"""
+        a, = n.leggi_feed(atom)
+        self.assertEqual((a["url"], a["estratto"], a["data"]), ("https://b.example/1", "S", 1798448400))
+        for cattivo in (b"<html/>", b"no", b"<!DOCTYPE x [<!ENTITY a 'b'>]><rss/>"):
+            with self.assertRaises(n.Errore):
+                n.leggi_feed(cattivo)
+        self.assertEqual(n.testo("<p>a &amp; b</p><script>x</script>c"), "a & b c")
+
+    def test_pagina(self):
+        self.risposte = [{**BUONA, "titolo": "<script>alert(1)</script>"}]
+        cfg = self.cfg()
+        self.raccogli(cfg)
+        server = n.crea_pagina(cfg)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}/"
+        self.assertEqual(stat.S_IMODE((self.dir / "pagina.key").stat().st_mode), 0o600)
+        for url in (base, base + "?k=sbagliata"):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(url)
+            self.assertEqual(e.exception.code, 403)
+        web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+        testo = web.open(base + "?k=" + n.segreto(cfg)).read().decode()
+        self.assertNotIn("<script>", testo)
+        token = re.search(r'name="t" value="(\w+)"', testo)[1]
+
+        def manda(**campi):
+            return web.open(base, urllib.parse.urlencode({"id": 1, **campi}).encode()).read().decode()
+
+        with self.assertRaises(urllib.error.HTTPError):
+            manda(azione="pubblica")
+        self.assertIn("Scartata", manda(t=token, azione="scarta"))
+        self.assertIn("Di nuovo", manda(t=token, azione="ripristina"))
+        dati = {"t": token, "azione": "pubblica", "titolo": "Corretto", "riassunto": "Testo", "tema": "bici", "zona": ""}
+        self.assertIn("Controlla", manda(**{**dati, "titolo": ""}))
+        self.assertIn("Pubblicata", manda(**dati))
+        self.assertIn("Già decisa", manda(**dati))
+        self.assertEqual([r["title"] for r in self.ricevute()], ["Corretto"])
+
+
+if __name__ == "__main__":
+    unittest.main()

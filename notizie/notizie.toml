@@ -1,0 +1,69 @@
+# Impostazioni delle notizie automatiche. Le righe con # sono commenti.
+# I percorsi partono dalla cartella di questo file.
+
+# true: ogni notizia aspetta la tua approvazione.
+# false: pubblica da solo. Le notizie con un avviso ti aspettano comunque.
+approvazione = true
+
+giorni = 3                  # Ignora gli articoli più vecchi.
+scadenza_bozze = 5          # Dopo questi giorni una bozza non approvata scade.
+max_analisi_al_giorno = 60  # Tetto alle richieste al modello, quindi alla spesa.
+pausa_secondi = 5           # Attesa tra una richiesta e l'altra.
+
+[sito]
+bot = "notizie"
+comando = ["../macchinazero"]          # Per la demo: ["../macchinazero", "-demo"]
+
+[pagina]
+indirizzo = "127.0.0.1"                # Indirizzo LAN del computer per aprirla dal telefono.
+porta = 8090
+
+# Modello che sceglie e riassume. La chiave non va scritta qui: usa
+# "python3 notizie.py chiave". I prezzi sono in dollari per milione di token
+# (letti il 28/12/2026) e servono solo alla stima di "stato".
+# Fornitori: openrouter, anthropic, gemini, mistral, openai, deepseek.
+# Se cambi fornitore usa il nome del modello del suo sito e la sua chiave.
+[llm]
+fornitore = "openrouter"
+modello = "anthropic/claude-haiku-5.5"
+prezzo_input = 0.10
+prezzo_output = 0.50
+
+# Modelli messi alla prova sugli stessi 10 articoli da "python3 notizie.py confronta".
+confronto = [
+    "anthropic/claude-haiku-5.5",          # 0.10   0.50
+    "mistralai/mistral-5-flash",           # 0.084  0.24
+    "mistralai/mistral-5-nano",            # 0.042  0.12
+    "deepseek/deepseek-v4.1-flash-1214",   # 0.02   0.10
+]
+
+# Fonti. Aggiungi un blocco [[fonti]] per ognuna, attiva = false la sospende.
+# Controllale con "python3 notizie.py fonti".
+[[fonti]]
+nome = "Vaielettrico"
+feed = "https://www.vaielettrico.it/feed/"
+
+[[fonti]]
+nome = "InsideEVs Italia"
+feed = "https://insideevs.it/rss/articles/all/"
+
+[[fonti]]
+nome = "Bikeitalia"
+feed = "https://www.bikeitalia.it/feed/"
+
+[[fonti]]
+nome = "BiciLive"
+feed = "https://bicilive.it/feed/"
+
+# Le note legali chiedono un'autorizzazione scritta per riprodurre i contenuti.
+# Attivala dopo aver chiesto a loro.
+[[fonti]]
+nome = "SportOutdoor24"
+feed = "https://www.sportoutdoor24.it/feed/"
+attiva = false
+
+# Il feed non si è potuto leggere durante la verifica.
+[[fonti]]
+nome = "FIAB"
+feed = "https://fiabitalia.it/feed/"
+attiva = false

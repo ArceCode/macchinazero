@@ -65,6 +65,10 @@ links. It uses the same REDIS_URL as the server and can run while the server is
 up, for example from cron. The page tells readers that a language model wrote
 the summary. The site itself never fetches the feeds or calls the model.
 
+`notizie/` contains such a script. It reads RSS feeds, asks a language model to
+choose and summarize, and waits for approval on a small private page. See
+[its instructions](notizie/LEGGIMI.md) (in Italian).
+
 ## Themes, zones and trip reports
 
 Stories can have a theme (`elettrico`, `bici`) and a zone (an Italian region,

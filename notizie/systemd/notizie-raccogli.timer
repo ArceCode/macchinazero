@@ -1,0 +1,10 @@
+[Unit]
+Description=Raccoglie le notizie ogni tre ore, di giorno
+
+[Timer]
+OnCalendar=*-*-* 07..22/3:10:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

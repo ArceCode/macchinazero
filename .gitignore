@@ -17,3 +17,9 @@ telegram-token
 appendonlydir/
 *.log
 *.sock
+
+# Automatic news working files
+/notizie/notizie.db*
+/notizie/*.lock
+/notizie/confronto.html
+__pycache__/
