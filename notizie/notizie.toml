@@ -41,6 +41,7 @@ confronto = [
 # Controllale con "python3 notizie.py fonti". Le condizioni sono in LEGGIMI.md.
 # giorni: quanto indietro guardare, per le fonti che pubblicano di rado.
 # credito: aggiunto in fondo al riassunto, dove la licenza lo chiede.
+# solo_titolo: true pubblica un titolo nostro e il link, senza riassunto.
 # pagina: per i siti senza feed, il modo di leggere l'elenco delle notizie.
 
 # --- Permettono il riuso citando la fonte ---
@@ -64,22 +65,26 @@ feed = "https://transport.ec.europa.eu/node/2/rss_en"
 giorni = 30
 credito = "Fonte: Unione europea, licenza CC BY 4.0 (creativecommons.org/licenses/by/4.0), testo tradotto e riassunto."
 
-# --- Nessuna regola sul riuso trovata: non è un permesso ---
+# --- Nessuna regola sul riuso trovata: quindi solo titolo e link ---
 [[fonti]]
 nome = "Vaielettrico"
 feed = "https://www.vaielettrico.it/feed/"
+solo_titolo = true
 
 [[fonti]]
 nome = "Bikeitalia"
 feed = "https://www.bikeitalia.it/feed/"
+solo_titolo = true
 
 [[fonti]]
 nome = "BiciLive"
 feed = "https://bicilive.it/feed/"
+solo_titolo = true
 
 [[fonti]]
 nome = "FIAB"
 feed = "https://fiabitalia.it/feed/"
+solo_titolo = true
 
 # --- Sospese: vietano il riuso o chiedono un'autorizzazione ---
 [[fonti]]

@@ -258,13 +258,25 @@ feed = "{self.base}/feed"
 
     def test_credito_e_archivio_precedente(self):
         cfg = self.cfg(approvazione=False)
-        n.apri_archivio(cfg.archivio).executescript("ALTER TABLE articoli DROP COLUMN credito")
+        with contextlib.closing(n.apri_archivio(cfg.archivio)) as db:
+            db.executescript("ALTER TABLE articoli DROP COLUMN credito")
         cfg.fonti[0]["credito"] = "Fonte: Ente, CC BY 4.0."
         self.raccogli(cfg)
         self.assertEqual(self.ricevute()[0]["summary"], BUONA["riassunto"] + " Fonte: Ente, CC BY 4.0.")
         with self.assertRaisesRegex(ValueError, "troppo lungo"):
             n.controlla(json.dumps({**BUONA, "riassunto": "a" * 595}),
                         {"titolo": "T", "estratto": "E", "credito": "Fonte: Ente"})
+
+    def test_solo_titolo_e_link(self):
+        cfg = self.cfg()
+        self.assertEqual(self.raccogli(cfg)[0]["riassunto"], BUONA["riassunto"])
+        cfg.fonti[0]["solo_titolo"] = True
+        self.feed = rss([("Garda, 12 km di pista", "https://a.example/2", "Testo", time.time())])
+        self.risposte = [{**BUONA, "titolo": "Garda: 12 km di pista!"}, {**BUONA, "riassunto": ""}]
+        self.assertEqual([r["riassunto"] for r in self.raccogli(cfg)], ["Leggi l’articolo su Prova."])
+        cfg.approvazione = False
+        self.raccogli(cfg)
+        self.assertEqual([(r["title"], r["summary"]) for r in self.ricevute()], [(BUONA["titolo"], "Leggi l’articolo su Prova.")])
 
     def test_pagina(self):
         self.risposte = [{**BUONA, "titolo": "<script>alert(1)</script>"}]

@@ -155,6 +155,8 @@ class Impostazioni:
                 raise Errore(f"{f['nome']}: pagina deve essere uno di " + ", ".join(PAGINE))
             if len(f.get("credito", "")) > 200:
                 raise Errore(f"{f['nome']}: credito troppo lungo")
+            if not isinstance(f.get("solo_titolo", False), bool):
+                raise Errore(f"{f['nome']}: solo_titolo deve essere true o false, senza virgolette")
 
     def chiave(self):
         chiave = os.environ.get("NOTIZIE_LLM_KEY", "").strip()
@@ -355,7 +357,9 @@ def leggi_pagina(dati, modello):
 
 def leggi_fonte(fonte):
     dati = scarica(fonte["feed"])
-    return leggi_pagina(dati, fonte["pagina"]) if fonte.get("pagina") else leggi_feed(dati)
+    articoli = leggi_pagina(dati, fonte["pagina"]) if fonte.get("pagina") else leggi_feed(dati)
+    return [{**a, "fonte": fonte["nome"], "credito": fonte.get("credito", ""),
+             "solo_titolo": fonte.get("solo_titolo", False)} for a in articoli]
 
 
 def scarica(url):
@@ -448,6 +452,11 @@ def numeri(s):
     return out
 
 
+def rimando(fonte):
+    """Al posto del riassunto, per le fonti di cui si pubblicano solo titolo e link."""
+    return f"Leggi l’articolo su {fonte}."
+
+
 def controlla(grezzo, articolo):
     """Valida la risposta. Il modello non decide mai cosa è ammesso."""
     m = re.search(r"\{.*\}", grezzo, re.S)
@@ -461,6 +470,11 @@ def controlla(grezzo, articolo):
     if not r["pubblica"]:
         return {"pubblica": False, "motivo": motivo}
     out = {"pubblica": True, "motivo": motivo, "avviso": ""}
+    if articolo.get("solo_titolo"):
+        r["riassunto"] = rimando(articolo["fonte"])
+        titolo = str(r.get("titolo") or "")
+        if parole(titolo) == parole(articolo["titolo"]) or copiato(titolo, articolo["titolo"] + " " + articolo["estratto"]):
+            raise ValueError("titolo copiato dalla fonte")
     for campo, limite in (("titolo", MAX_TITOLO), ("riassunto", MAX_RIASSUNTO)):
         v = r.get(campo)
         out[campo] = pulisci(v) if isinstance(v, str) else ""
@@ -494,8 +508,7 @@ def nuovi_articoli(cfg, db, ora):
             continue
         coda = []
         for a in articoli:
-            a["fonte"], a["chiave"] = fonte["nome"], chiave_link(a["url"])
-            a["credito"] = fonte.get("credito", "")
+            a["chiave"] = chiave_link(a["url"])
             recente = a["data"] is None or ora - fonte.get("giorni", cfg.giorni) * GIORNO <= a["data"] <= ora + GIORNO
             if not recente or a["chiave"] in visti or not a["estratto"]:
                 continue
@@ -511,6 +524,14 @@ def nuovi_articoli(cfg, db, ora):
     return fila
 
 
+def togli_riassunti(cfg, db):
+    """Vale anche per le notizie raccolte prima di scegliere solo titolo e link."""
+    for f in cfg.fonti:
+        if f.get("solo_titolo"):
+            db.execute("UPDATE articoli SET riassunto=? WHERE fonte=? AND stato IN ('bozza','scartata','approvata')",
+                       (rimando(f["nome"]), f["nome"]))
+
+
 def raccogli(cfg):
     if not cfg.modello:
         raise Errore("Manca il nome del modello in notizie.toml")
@@ -520,6 +541,7 @@ def raccogli(cfg):
         db.execute("UPDATE articoli SET stato='scaduta', deciso=? WHERE stato='bozza' AND creato<?",
                    (ora, ora - cfg.scadenza * GIORNO))
         db.execute("DELETE FROM tentativi WHERE quando<?", (ora - 30 * GIORNO,))
+        togli_riassunti(cfg, db)
         bozze = scarti = 0
         for n, a in enumerate(nuovi_articoli(cfg, db, ora)):
             fatte = db.execute("SELECT richieste FROM consumi WHERE giorno=?", (oggi(),)).fetchone()
@@ -832,7 +854,7 @@ def cmd_confronta(cfg):
     code = []
     for f in cfg.fonti:
         try:
-            code.append([{**a, "fonte": f["nome"]} for a in leggi_fonte(f) if a["estratto"]])
+            code.append([a for a in leggi_fonte(f) if a["estratto"]])
         except Errore as err:
             print(f"{f['nome']}: {err}", file=sys.stderr)
     while any(code) and len(articoli) < 10:
@@ -870,6 +892,9 @@ def cmd_confronta(cfg):
 
 
 def cmd_approva(cfg):
+    db = apri_archivio(cfg.archivio)
+    togli_riassunti(cfg, db)
+    db.close()
     server = crea_pagina(cfg)
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
     print("Pagina attiva. Il link si ottiene con: python3 notizie.py link", flush=True)

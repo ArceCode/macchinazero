@@ -85,7 +85,11 @@ d'uso. Verifica del 28/12/2026:
 
 Il credito richiesto si aggiunge da solo in fondo al riassunto.
 
-**Nessuna regola sul riuso trovata, quindi incerte (attive)**
+**Nessuna regola sul riuso trovata, quindi incerte (attive, solo titolo e link)**
+
+Con `solo_titolo = true` il sito pubblica un titolo scritto da noi e "Leggi
+l'articolo su...", senza riassunto. Il modello legge comunque l'estratto per
+scegliere la notizia. Un titolo uguale all'originale viene rifiutato.
 
 | Fonte | Che cosa si è letto |
 |---|---|
@@ -112,7 +116,7 @@ Regione Emilia-Romagna (CC BY 4.0) non hanno un feed e parlano poco di viaggi.
 Electroverse non ha né un feed né regole sul riuso.
 
 Un feed pubblico non è un permesso di riuso. Prima di aprire il sito conviene
-scrivere alle fonti incerte e far controllare l'uso dei riassunti a un professionista.
+far controllare l'uso delle fonti a un professionista.
 
 ## Prove
 
