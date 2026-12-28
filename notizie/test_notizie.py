@@ -205,6 +205,9 @@ feed = "{self.base}/feed"
                 n.controlla(json.dumps({**BUONA, **campi}), art)
         self.assertEqual(n.controlla(json.dumps({**BUONA, "zona": "marte"}), art)["zona"], "")
         self.assertIn("12", n.controlla(json.dumps(BUONA), art)["avviso"])
+        inglese = {"titolo": "Route", "estratto": "A 1,200 km route with 6.5% climbs"}
+        italiano = {**BUONA, "riassunto": "Un percorso di 1.200 km con salite al 6,5%."}
+        self.assertEqual(n.controlla(json.dumps(italiano), inglese)["avviso"], "")
         self.assertFalse(n.controlla('```json\n{"pubblica": false, "motivo": "gara"}\n```', art)["pubblica"])
 
     def test_feed(self):

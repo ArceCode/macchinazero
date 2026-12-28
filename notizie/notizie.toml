@@ -59,9 +59,19 @@ feed = "https://bicilive.it/feed/"
 nome = "FIAB"
 feed = "https://fiabitalia.it/feed/"
 
-# Le note legali chiedono un'autorizzazione scritta per riprodurre i contenuti.
-# Attivala dopo aver chiesto a loro.
+# In inglese, riassunta in italiano. Legge solo il feed: le condizioni vietano
+# di estrarre contenuti dalle pagine.
+[[fonti]]
+nome = "Bikepacking.com"
+feed = "https://bikepacking.com/feed/"
+
+# Fonti sospese: chiedono un'autorizzazione scritta. Attivale solo dopo averla.
 [[fonti]]
 nome = "SportOutdoor24"
 feed = "https://www.sportoutdoor24.it/feed/"
+attiva = false
+
+[[fonti]]
+nome = "Electrive"
+feed = "https://www.electrive.com/feed/"
 attiva = false
