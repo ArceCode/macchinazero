@@ -35,9 +35,11 @@ type app struct {
 	en, it   *siteResources
 	slots    chan struct{}
 	room     *chatRoom
+	photos   photoDir
 	threads  requestGate
 	cards    requestGate
 	drafts   requestGate
+	uploads  requestGate
 	limit    admission
 	cache    pageCache
 	started  time.Time
@@ -75,7 +77,8 @@ func newApp(db *store, origin string) (*app, error) {
 		slots:   make(chan struct{}, requestLimit),
 		threads: newRequestGate(12, 24),
 		cards:   newRequestGate(4, 8),
-		drafts:  newRequestGate(4, 8)}, nil
+		drafts:  newRequestGate(4, 8),
+		uploads: newRequestGate(4, 8)}, nil
 }
 
 // systemd owns the socket and controls which local processes can reach it.
@@ -210,6 +213,9 @@ func main() {
 		defer a.room.pool.Close()
 	} else if *demo {
 		a.room = &chatRoom{pool: db.primary}
+	}
+	if a.photos, err = openPhotoDir(os.Getenv("MZ_PHOTOS")); err != nil {
+		log.Fatalf("cannot write to MZ_PHOTOS: %v", err)
 	}
 	a.proxy = *proxy
 	a.Required = *required

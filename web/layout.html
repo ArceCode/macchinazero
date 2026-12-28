@@ -50,6 +50,7 @@
 {{if not $earlyControls}}<script src="/static/controls.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>{{end}}
 <script src="/static/app.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>{{end}}
+{{if and .PhotosEnabled (eq .View "trip" "photos")}}<script src="/static/photos.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>{{end}}
 {{$writing := .WritingMode}}
 {{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=2">{{end}}
 {{if or $writing (eq .View "edit-comment")}}
@@ -188,6 +189,7 @@
   {{else if eq .View "communities"}}{{template "communities" .}}
   {{else if or (eq .View "submit") (eq .View "edit")}}{{template "story-form" .}}
   {{else if eq .View "trip"}}{{template "trip-form" .}}
+  {{else if eq .View "photos"}}{{template "photos-form" .}}
   {{else if eq .View "post-retry"}}{{template "post-retry" .}}
   {{else if or (eq .View "recover") (eq .View "link")}}{{template "recovery" .}}
   {{else if eq .View "edit-comment"}}{{template "edit-comment" .}}

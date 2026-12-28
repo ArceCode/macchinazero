@@ -22,6 +22,7 @@ type admission struct {
 }
 
 type bucket struct {
+	photos                                   int
 	chats, room                              int
 	requests, posts, signups, logins, votes  int
 	pulses, previews, games, motion, streams int
@@ -95,6 +96,10 @@ func (b *bucket) count(r *http.Request) (bool, string) {
 	if r.URL.Path == "/chat/sync" && r.Method == "POST" || r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/chat/image/") {
 		b.room++
 		return threshold(b.room, 1800, "home-chat")
+	}
+	if strings.HasPrefix(r.URL.Path, "/photo/") {
+		b.photos++
+		return threshold(b.photos, 1200, "photos")
 	}
 	if background(r) {
 		if r.URL.Path == "/edit/preview" {

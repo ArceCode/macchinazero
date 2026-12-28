@@ -14,6 +14,8 @@ local function detachItem(p,id,name,alias)
         end
         call('HDEL',item,'card')
     end
+    -- A face or a number plate can identify the author. Text stays, photos go.
+    dropPhotos(p,item)
     local root = call('HGET',item,'root')
     local story = root == id
     local answers = p..(story and 'responses:' or 'answers:')..id
@@ -70,6 +72,7 @@ local function eraseStory(p,id,sub,terms,now)
     end
     local link = call('HGET',item,'duplicate')
     if link and call('GET',p..'url:'..link) == id then call('DEL',p..'url:'..link) end
+    dropPhotos(p,item)
     call('DEL',item..':article')
     call('HDEL',item,'article','story_text','terms','duplicate')
 end

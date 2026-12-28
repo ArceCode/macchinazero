@@ -175,6 +175,9 @@ func (b *markup) authorActions(r row) {
 		}
 		b.put(`</a>`)
 	}
+	if r.CanChangePhotos() {
+		b.put(`<a href="/photos?id=`, decimal(r.Item.ID), `">`, b.ui.photos, `</a>`)
+	}
 	if r.CanAnonymize() {
 		b.put(`<a href="/anonymize?id=`, decimal(r.Item.ID), `">`, b.ui.removeName, `</a>`)
 	}

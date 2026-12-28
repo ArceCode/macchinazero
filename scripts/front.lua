@@ -184,6 +184,35 @@ local function discussionWindow(item)
     return redis.call('HGET',item,'trip') and 31536000 or 1209600
 end
 
+-- Photos are stored as name:width:height, separated by commas.
+local function photoNames(photos)
+    local names = {}
+    for name in string.gmatch(photos or '','(%x+):%d+:%d+') do names[#names+1] = name end
+    return names
+end
+
+-- An upload waits in the deletion queue until a report links it.
+local function photosReady(p, names, now)
+    for _,name in ipairs(names) do
+        local due = redis.call('ZSCORE',p..'photos:drop',name)
+        if not due or tonumber(due) <= now then return false end
+    end
+    return true
+end
+
+local function linkPhotos(p, item, names, photos)
+    for _,name in ipairs(names) do redis.call('ZREM',p..'photos:drop',name) end
+    redis.call('HSET',item,'photos',photos)
+end
+
+-- The server deletes the files of the queued names.
+local function dropPhotos(p, item)
+    for _,name in ipairs(photoNames(redis.call('HGET',item,'photos'))) do
+        redis.call('ZADD',p..'photos:drop',0,name)
+    end
+    redis.call('HDEL',item,'photos')
+end
+
 -- Themes, zones and the report marker are chosen once, at publication.
 local function indexTopics(p, id, seq, theme, zone, trip)
     local call, item = redis.call, p..'i:'..id

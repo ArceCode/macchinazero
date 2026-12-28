@@ -245,6 +245,13 @@ func (q *request) read(path string) error {
 		if q.User == nil {
 			p.View, p.Title = "login", q.lang.text("title.log_in_to_submit_to", where)
 		}
+	case "/photos":
+		if q.User == nil {
+			return q.loginRedirect()
+		}
+		if err := p.photosPage(args.Get("id")); err != nil {
+			return err
+		}
 	case "/resoconto":
 		return q.tripPage(http.StatusOK, &tripForm{}, "")
 	case "/moderators":

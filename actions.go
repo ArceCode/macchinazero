@@ -287,6 +287,8 @@ func (q *request) post(path string, f url.Values) error {
 		return q.submit(f)
 	case "/resoconto":
 		return q.submitTrip(f)
+	case "/photos":
+		return q.updatePhotos(f)
 	case "/comment":
 		return q.comment(f)
 	case "/edit", "/delete", "/anonymize", "/edit/preview":

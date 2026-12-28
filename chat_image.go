@@ -17,13 +17,24 @@ type chatPicture struct {
 	full, thumb   []byte
 }
 
-func invalidChatImage() error {
-	return bad("Use one image up to 1024 pixels per side.")
+type pictureLimits struct {
+	side, thumb int // Longest sides in pixels.
+	full, small int // Bytes.
+	quality     int
+	refusal     string
+}
+
+// Bound the worst case even if all 1,000 messages contain photos.
+var chatPictureLimits = pictureLimits{side: 1024, thumb: 288, full: 126 << 10, small: 15 << 10, quality: 88,
+	refusal: "Use one image up to 1024 pixels per side."}
+
+func readChatImage(file *multipart.FileHeader) (chatPicture, error) {
+	return readPicture(file, chatPictureLimits)
 }
 
 // The browser has already scaled and oriented the picture. Check the header
 // before allocating pixels, then encode from pixels only (no EXIF or filename).
-func readChatImage(file *multipart.FileHeader) (chatPicture, error) {
+func readPicture(file *multipart.FileHeader, limits pictureLimits) (chatPicture, error) {
 	var pic chatPicture
 	src, err := file.Open()
 	if err != nil {
@@ -31,29 +42,28 @@ func readChatImage(file *multipart.FileHeader) (chatPicture, error) {
 	}
 	defer src.Close()
 	cfg, err := jpeg.DecodeConfig(src)
-	if err != nil || min(cfg.Width, cfg.Height) < 1 || max(cfg.Width, cfg.Height) > 1024 {
-		return pic, invalidChatImage()
+	if err != nil || min(cfg.Width, cfg.Height) < 1 || max(cfg.Width, cfg.Height) > limits.side {
+		return pic, bad(limits.refusal)
 	}
 	if _, err := src.Seek(0, 0); err != nil {
 		return pic, err
 	}
 	img, err := jpeg.Decode(src)
 	if err != nil {
-		return pic, invalidChatImage()
+		return pic, bad(limits.refusal)
 	}
 	pic.width, pic.height = cfg.Width, cfg.Height
-	// Bound the worst case even if all 1,000 messages contain photos.
-	pic.full = chatJPEG(img, 126<<10, 88)
+	pic.full = chatJPEG(img, limits.full, limits.quality)
 	if len(pic.full) == 0 {
-		return pic, invalidChatImage()
+		return pic, bad(limits.refusal)
 	}
-	if max(pic.width, pic.height) <= 288 && len(pic.full) <= 15<<10 {
+	if max(pic.width, pic.height) <= limits.thumb && len(pic.full) <= limits.small {
 		pic.thumb = pic.full
 		return pic, nil
 	}
-	pic.thumb = chatJPEG(chatThumbnail(img.(image.RGBA64Image)), 15<<10, 80)
+	pic.thumb = chatJPEG(chatThumbnail(img.(image.RGBA64Image), limits.thumb), limits.small, 80)
 	if len(pic.thumb) == 0 {
-		return pic, invalidChatImage()
+		return pic, bad(limits.refusal)
 	}
 	return pic, nil
 }
@@ -73,10 +83,10 @@ func chatJPEG(img image.Image, limit, quality int) []byte {
 }
 
 // Average each source rectangle once. JPEG decoding gives a zero-based image.
-func chatThumbnail(src image.RGBA64Image) image.Image {
+func chatThumbnail(src image.RGBA64Image, side int) image.Image {
 	w, h := src.Bounds().Dx(), src.Bounds().Dy()
-	long := max(288, w, h)
-	tw, th := max(1, w*288/long), max(1, h*288/long)
+	long := max(side, w, h)
+	tw, th := max(1, w*side/long), max(1, h*side/long)
 	dst := image.NewRGBA(image.Rect(0, 0, tw, th))
 	for y := range th {
 		for x := range tw {

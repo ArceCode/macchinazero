@@ -49,6 +49,7 @@ type controlsText struct {
 	yours                template.HTML
 	deletedStory         template.HTML
 	editStory            template.HTML
+	photos               template.HTML
 }
 
 var enControls, itControls = buildControls(english), buildControls(italian)
@@ -105,6 +106,7 @@ func buildControls(l locale) controlsText {
 		yours:                b.label("action.yours"),
 		deletedStory:         b.label("title.deleted_story"),
 		editStory:            b.label("title.edit_story"),
+		photos:               b.label("action.photos"),
 	}
 	for _, cost := range []int64{2, 3} {
 		costLabel := b.label("action.down_cost", cost)

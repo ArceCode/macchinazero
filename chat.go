@@ -318,7 +318,7 @@ func (q *request) chatSync(f url.Values) error {
 	if q.r != nil && q.r.MultipartForm != nil {
 		files := q.r.MultipartForm.File
 		if op != "send" || len(files) != 1 || len(files["image"]) != 1 || !chatNonce.MatchString(f.Get("nonce")) {
-			return invalidChatImage()
+			return bad(chatPictureLimits.refusal)
 		}
 		file = files["image"][0]
 		id = f.Get("nonce")

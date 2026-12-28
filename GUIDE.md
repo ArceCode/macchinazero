@@ -78,6 +78,32 @@ Comments, votes and edits on a report stay open for a year (`tripWindow`),
 instead of 14 days for discussions and 24 hours for edits. The same limits are in
 `discussionWindow` in `scripts/front.lua`. Change both.
 
+### Photos in trip reports
+
+Set `MZ_PHOTOS` to a private directory that the server can write, for example
+`MZ_PHOTOS=/var/lib/sito-viaggi/photos`. Without it the site offers no photos.
+Every server process needs the same directory.
+
+A report can have up to four photos. The browser shrinks them to 1600 pixels.
+The server decodes each one and saves a new JPEG of at most 450 KiB and a
+640-pixel preview of at most 90 KiB, so no EXIF data reaches the disk. A full
+report therefore takes about 2 MB at most. A member can upload 40 photos a day.
+Pages load only the previews. Automatic posts and other stories can't have photos.
+
+Redis stores only the names. The files are served at `/photo/` with random names,
+a one-day cache and a header that stops other sites from embedding them. A proxy
+or CDN can cache them. A photo loses its files within seconds when its
+author removes it, when the story is deleted, moderated or merged, and when the
+author removes their name or closes the account. A cached copy can last a day.
+An upload that never becomes a report is deleted after an hour.
+
+To move to an S3-compatible service later, copy the directory to a bucket and
+replace the three methods of `photoDir` in `photo.go`. Names and pages stay the same.
+Include the directory in the backups, after Redis.
+
+The optional moderation model reads only the text. Moderators see the photos in
+`/review`.
+
 ## Site language
 
 Use `-lang it` on first startup or when creating the first founder for
@@ -221,7 +247,8 @@ timeouts and traffic filtering at the proxy. The in-process limiter, short
 guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 
 Allow up to 1,204 KiB of URL-encoded POST data at the proxy on `/submit`
-and `/edit`, and 64 KiB on `/resoconto`. Allow 512 KiB on `/chat/sync` for multipart image
+and `/edit`, and 64 KiB on `/resoconto`. With photos,
+allow 4,224 KiB on `/resoconto` and `/photos`, with a body timeout of 60 seconds. Allow 512 KiB on `/chat/sync` for multipart image
 messages. Keep chat request bodies in memory at the proxy and disable
 response caching for `/chat/image/`. Keep other routes at 32 KiB. Each four-byte
 Unicode character can require twelve bytes on the wire. The server accepts

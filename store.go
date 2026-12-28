@@ -139,7 +139,7 @@ func luaSource(name string) string {
 func script(name string, helpers ...string) *redis.Script {
 	var src strings.Builder
 	switch name {
-	case "cards", "publish", "vote", "moderate", "community", "account", "moderators", "founder_vote", "description", "chat_access", "chat_vote", "chat_charge":
+	case "cards", "publish", "photos", "vote", "moderate", "community", "account", "moderators", "founder_vote", "description", "chat_access", "chat_vote", "chat_charge":
 		src.WriteString(luaSource("restrictions"))
 		src.WriteByte('\n')
 	}
@@ -222,6 +222,7 @@ type item struct {
 	storyPaid                   int
 	reviewed                    string // Original ID and version for a confirmed separate story.
 	HasComments                 bool
+	Photos                      photoList
 	Score, Count                int
 	Vote, Reaction              string
 	VoteCost                    int64
@@ -354,7 +355,7 @@ func (s *store) insert(it *item, user, duplicate, voucher string, now int64) (st
 	}
 	result, err := s.runPublish(it.URL, duplicate, "submit", now, user, id, it.Root, it.Parent, it.Sub,
 		duplicate, voucher, it.Author, strings.Join(terms(it.Title), " "), price, article, storyDomain(it.URL), it.reviewed,
-		it.Theme, it.Zone, it.Trip)
+		it.Theme, it.Zone, it.Trip, it.Photos.String())
 	if remaining, ok := strings.CutPrefix(result, "cooldown:"); ok && err == nil {
 		result, err = "", postCooldown(number(remaining))
 	}
@@ -670,6 +671,8 @@ func (it *item) readFields(fields []any) {
 			it.Zone = string(value)
 		case "trip":
 			it.Trip = true
+		case "photos":
+			it.Photos = parsePhotos(string(value))
 		case "off_top":
 			it.OffTop = len(value) != 0
 		}

@@ -13,6 +13,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 export REDIS_URL="$dir/redis.sock"
+export MZ_PHOTOS="$dir/photos"
 unset MZ_RANGES MZ_MOD_URL MZ_MOD_KEY MZ_MOD_MODEL
 go build -o "$dir/mz" .
 "${REDIS_SERVER:-redis-server}" --port 0 --unixsocket "$REDIS_URL" \

@@ -201,6 +201,9 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// its own pixel buffer and PNG encoder. HEAD only checks visibility.
 	var gate *requestGate
 	switch {
+	case r.Method == "POST" && photoForm(r.URL.Path) && multipartForm(r):
+		// A slow phone must not hold up long drafts.
+		gate = &a.uploads
 	case r.Method == "POST" && (r.ContentLength < 0 || r.ContentLength > smallFormLimit ||
 		r.URL.Path == "/chat/sync" && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded")):
 		// Bound concurrent draft parsing and chat image decoding.
@@ -271,7 +274,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
-		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js",
+		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "photos.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "mark.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
@@ -291,6 +294,11 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		default:
 			http.NotFound(w, r)
 		}
+		return
+	}
+
+	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/photo/") {
+		a.servePhoto(w, r)
 		return
 	}
 
@@ -395,11 +403,15 @@ func (q *request) handle() error {
 			return &problem{403, "Invalid request origin."}
 		}
 		media, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		photos := media == "multipart/form-data" && photoForm(path) && q.PhotosEnabled()
+		if photos && q.User == nil {
+			return &problem{http.StatusUnauthorized, "Sign in to continue."}
+		}
 		upload := media == "multipart/form-data" && path == "/chat/sync" && q.room != nil
 		if upload && q.User == nil {
 			return &problem{http.StatusUnauthorized, "Sign in to join Home chat."}
 		}
-		if !upload && media != "application/x-www-form-urlencoded" {
+		if !upload && !photos && media != "application/x-www-form-urlencoded" {
 			return &problem{415, "Use the site form."}
 		}
 		// One four-byte Unicode character can take twelve bytes on the
@@ -411,7 +423,14 @@ func (q *request) handle() error {
 			limit += 12 * linkTextLimit
 		}
 		var err error
-		if upload {
+		if photos {
+			// Members can send photos over a slow mobile connection.
+			slow := http.NewResponseController(q.w)
+			slow.SetReadDeadline(time.Now().Add(60 * time.Second))
+			slow.SetWriteDeadline(time.Now().Add(75 * time.Second))
+			r.Body = http.MaxBytesReader(q.w, r.Body, photoUploadLimit)
+			err = r.ParseMultipartForm(photoUploadLimit)
+		} else if upload {
 			r.Body = http.MaxBytesReader(q.w, r.Body, chatUploadLimit)
 			err = r.ParseMultipartForm(chatUploadLimit)
 		} else {

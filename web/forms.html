@@ -304,7 +304,7 @@
 {{define "trip-form"}}
   <p>{{t "trip.intro"}}</p>
   {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
-  <form method="post" action="/resoconto" class="stack trip-form" autocomplete="off">
+  <form method="post" action="/resoconto" class="stack trip-form" autocomplete="off"{{if lt .User.Balance 4}} data-short{{end}}>
     {{template "csrf" .}}
     {{with .Trip}}
     <label>{{t "story_form.title"}}<input name="title" maxlength="140" required value="{{.Title}}" placeholder="{{t "trip.title_hint"}}"></label>
@@ -320,12 +320,51 @@
     <label>{{t "trip.problems"}}<textarea name="problems" rows="3" maxlength="800" required placeholder="{{t "trip.problems_hint"}}">{{.Problems}}</textarea></label>
     <label>{{t "trip.notes"}} <small>{{t "trip.optional"}}</small><textarea name="notes" rows="4" maxlength="1500">{{.Notes}}</textarea></label>
     {{end}}
+    {{template "photo-picker" .}}
     <small>{{t "trip.window"}}</small>
     <div class="inline post-options">
       <button class="priced"{{if lt .User.Balance 4}} disabled{{end}}><span>{{t "trip.publish"}}</span> {{template "button-price" 4}}</button>
       <small data-min-balance="0"{{if ge .User.Balance 4}} hidden{{end}}>{{t "trip.balance"}}</small>
     </div>
   </form>
+{{end}}
+
+{{define "photo-picker"}}{{if .PhotosEnabled}}
+  <div class="photo-picker" data-limit="{{.MaxPhotos}}" hidden>
+    <strong>{{t "photos.label"}} <small>{{t "photos.limit" .MaxPhotos}}</small></strong>
+    <div class="photo-list"></div>
+    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+    <button type="button" class="secondary" data-add-photos>{{t "photos.add"}}</button>
+    <span role="status"></span>
+    <small>{{t "photos.hint"}}</small>
+  </div>
+  <noscript><small>{{t "photos.script"}}</small></noscript>
+{{end}}{{end}}
+
+{{define "photos-form"}}
+  <p><a href="{{.Target.Permalink}}">{{.Target.Title}}</a></p>
+  <form method="post" action="/photos" class="stack">
+    {{template "csrf" .}}<input type="hidden" name="id" value="{{.Target.ID}}">
+    <input type="hidden" name="version" value="{{.Target.Version}}">
+    {{if .Target.Photos}}
+    <div class="photo-list">
+      {{range .Target.Photos}}<label class="photo-item"><img src="{{.Thumb}}" alt="{{t "photos.alt" .N}}"><span><input type="checkbox" name="remove" value="{{.Name}}"> {{t "photos.remove"}}</span></label>
+      {{end}}
+    </div>
+    {{end}}
+    {{template "photo-picker" .}}
+    <div class="inline post-options">
+      <button>{{t "photos.save"}}</button>
+      <a href="{{.Target.Permalink}}">{{t "delete.cancel"}}</a>
+    </div>
+  </form>
+{{end}}
+
+{{define "photos"}}
+<div class="photos{{if eq (len .) 1}} single{{end}}">
+  {{range .}}<a href="{{.URL}}"><img src="{{.Thumb}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async" alt="{{t "photos.alt" .N}}"></a>
+  {{end}}
+</div>
 {{end}}
 
 {{define "edit-charge"}}<span data-extension {{if not .Charge}}hidden{{end}}> +<span data-charge>{{.Charge}}</span> {{template "coin"}} {{t "edit_charge.for_length"}}</span>{{end}}
@@ -596,6 +635,7 @@
   {{end}}
   <p><strong>{{t "anonymize.permanent"}}</strong> {{if .Target.Story}}{{t "anonymize.story_public"}}{{else}}{{t "anonymize.public"}}{{end}}</p>
   <p>{{if .Target.Story}}{{t "anonymize.story_leaves"}}{{else}}{{t "anonymize.comment_leaves"}}{{end}} {{t "anonymize.controls"}}</p>
+  {{if .Target.Photos}}<p>{{t "photos.anonymize"}}</p>{{end}}
   <p>{{t "anonymize.identification"}} <a href="/privacy#{{if .HasContact}}contact{{else}}comments{{end}}">{{t "anonymize.request"}}</a> {{t "comment_policy.any_time"}}</p>
   <div class="inline"><button name="confirm" value="anonymize">{{t "action.remove_name"}}</button><a href="{{.Target.Permalink}}">{{t "delete.cancel"}}</a></div>
 </form>

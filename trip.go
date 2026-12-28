@@ -116,9 +116,25 @@ func (q *request) submitTrip(f url.Values) error {
 	if err == nil && utf8.RuneCountInString(text) > linkTextLimit {
 		err = bad("One of the answers is too long or contains invalid characters.")
 	}
+	// Check the balance before decoding, and again when charging for the report.
+	files := q.photoFiles()
+	if err == nil && len(files) > 0 && q.User.Balance < baseStoryPrice {
+		err = bad("Not enough streetcred.")
+	}
+	var photos photoList
 	if err == nil {
-		it := &item{content: content{Title: title, Text: text}, topics: t.topics}
+		photos, err = q.savePhotos(files)
+	}
+	if err == nil {
+		it := &item{content: content{Title: title, Text: text}, topics: t.topics, Photos: photos}
 		err = q.publishItem(it, "", url.Values{"byline": {"named"}, "text": {text}})
+	}
+	if q.postRequest() {
+		// The page keeps the answers and the photos, and shows the reason.
+		if wait, ok := err.(postCooldown); ok {
+			return &problem{http.StatusTooManyRequests, wait.message(q.lang)}
+		}
+		return err
 	}
 	// Return the answers with the reason, including a short cooldown.
 	switch refusal := err.(type) {

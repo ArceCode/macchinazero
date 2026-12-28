@@ -149,6 +149,9 @@ func (a *app) maintain(ctx context.Context) {
 			if err := a.finishModeration(); err != nil {
 				log.Printf("moderation cleanup interrupted (%T)", err)
 			}
+			if err := a.dropPhotos(now.Unix()); err != nil {
+				log.Printf("photo cleanup interrupted (%T)", err)
+			}
 			for range 16 {
 				more, err := a.eraseStep(now.Unix())
 				if err != nil {

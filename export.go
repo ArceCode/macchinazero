@@ -50,6 +50,7 @@ type exportedPost struct {
 	ID, Root, Parent, Time int64
 	Community              string
 	Title, URL, Text       string
+	Photos                 []string `json:",omitempty"`
 }
 
 func (q *request) exportAccount(f url.Values) error {
@@ -141,7 +142,11 @@ func (q *request) exportAccount(f url.Values) error {
 				}
 			}
 			first = false
-			if err = enc.Encode(exportedPost{it.ID, it.Root, it.Parent, it.Time, it.Sub, it.Title, it.URL, it.Text}); err != nil {
+			var photos []string
+			for _, p := range it.Photos {
+				photos = append(photos, q.origin+p.URL())
+			}
+			if err = enc.Encode(exportedPost{it.ID, it.Root, it.Parent, it.Time, it.Sub, it.Title, it.URL, it.Text, photos}); err != nil {
 				return err
 			}
 		}

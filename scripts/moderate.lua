@@ -256,6 +256,7 @@ if root == id and field('article') then
     call('DEL',item..':article')
     call('HDEL',item,'article')
 end
+dropPhotos(p,item)
 if op == 'merge' then
     call('HSET',item,'status','merging','into',ARGV[7])
     call('HSET',p..'i:'..ARGV[7],'incoming',id)

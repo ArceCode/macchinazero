@@ -82,7 +82,8 @@ func (q *request) postRequest() bool {
 	path := q.r.URL.Path
 	fragment := q.r.Header.Get("X-Fragment")
 	return q.r.Method == "POST" && (path == "/comment" && fragment == "comment" ||
-		(path == "/submit" || path == "/edit") && fragment == "story")
+		(path == "/submit" || path == "/edit") && fragment == "story" ||
+		photoForm(path) && fragment == "photos")
 }
 
 // In-place submissions navigate only after a confirmed write or duplicate.
