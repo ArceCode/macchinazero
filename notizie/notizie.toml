@@ -61,6 +61,21 @@ feed = "https://transport.ec.europa.eu/node/2/rss_en"
 giorni = 30
 credito = "Fonte: Unione europea, licenza CC BY 4.0 (creativecommons.org/licenses/by/4.0), testo tradotto e riassunto."
 
+# Associazioni ciclistiche europee, che gestiscono EuroVelo.
+[[fonti]]
+nome = "ECF"
+feed = "https://www.ecf.com/en/news/"
+pagina = "ecf"
+giorni = 30
+credito = "Fonte: European Cyclists' Federation (ECF), testo tradotto e riassunto."
+
+# Governo britannico, solo le notizie che parlano di ricarica delle auto elettriche.
+[[fonti]]
+nome = "GOV.UK"
+feed = "https://www.gov.uk/search/news-and-communications.atom?keywords=%22electric+vehicle%22+charging&order=updated-newest"
+giorni = 30
+credito = "Contains public sector information licensed under the Open Government Licence v3.0 (nationalarchives.gov.uk/doc/open-government-licence/version/3). Testo tradotto e riassunto."
+
 # --- Nessuna regola sul riuso trovata: quindi solo titolo e link ---
 [[fonti]]
 nome = "Vaielettrico"

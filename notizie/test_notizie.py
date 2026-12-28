@@ -254,6 +254,14 @@ feed = "{self.base}/feed"
         due = n.leggi_pagina((voce % (1, 1, 1, 1, "December 1, 2026") + voce % (2, 2, 2, 2, "Nov 5, 2026")).encode(), "eurovelo")
         self.assertEqual([(a["url"][-1], time.strftime("%F", time.gmtime(a["data"]))) for a in due],
                          [("1", "2026-12-01"), ("2", "2026-11-05")])
+        ecf = """<a href="https://f.example/?newstype=1">News</a><div class="x"><a href="en/news/%s/"><div class="lazy-bg"></div>
+            <div class="y">Nome Cognome  <i class="bi bi-dot"></i>%s</div><div class="tit4 text-black">Titolo %s </div>
+            <div class="content-midtext gray" style="z">Estratto %s\n </div></a></div>"""
+        due = n.leggi_pagina((ecf % ("a", "21 Dec 2026", "A", "A") + ecf % ("b", "4 Nov 2026", "B", "B")).encode(), "ecf",
+                             "https://f.example/en/news/")
+        self.assertEqual([(a["url"], a["titolo"], a["estratto"], time.strftime("%F", time.gmtime(a["data"]))) for a in due],
+                         [("https://f.example/en/news/a/", "Titolo A", "Estratto A", "2026-12-21"),
+                          ("https://f.example/en/news/b/", "Titolo B", "Estratto B", "2026-11-04")])
         self.assertIsNone(n.data_scritta("ieri"))
         with self.assertRaisesRegex(n.Errore, "cambiata"):
             n.leggi_pagina(b"<html></html>", "trento")

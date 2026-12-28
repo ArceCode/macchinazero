@@ -91,6 +91,8 @@ d'uso. Verifica del 28/12/2026:
 | Provincia di Trento, piste ciclabili | elenco delle notizie | [CC BY 4.0](https://www.provincia.tn.it/Informative/Note-legali-e-crediti) |
 | EuroVelo | elenco delle notizie | [Testi riproducibili citando la fonte](https://en.eurovelo.com/terms-and-conditions), foto escluse |
 | Commissione europea, trasporti | feed | [CC BY 4.0](https://commission.europa.eu/legal-notice_en), indicando le modifiche |
+| ECF, federazione europea dei ciclisti | elenco delle notizie | [Riproduzione permessa citando la fonte](https://www.ecf.com/en/-legal-statement/) |
+| GOV.UK, solo ricarica elettrica | feed di una ricerca | [Open Government Licence v3.0](https://www.gov.uk/help/terms-conditions), con la formula di citazione. Permette anche modifiche e uso commerciale |
 
 Il credito richiesto si aggiunge da solo in fondo al riassunto.
 
@@ -120,9 +122,22 @@ scegliere la notizia. Un titolo uguale all'originale viene rifiutato.
 | Regioni Lombardia e Toscana | Serve un'autorizzazione |
 | Regioni Veneto e Sicilia, Bike in Umbria | Solo uso non commerciale |
 
-**Riuso permesso, ma non utilizzabili ora:** Ministero dei trasporti (CC BY 3.0) e
-Regione Emilia-Romagna (CC BY 4.0) non hanno un feed e parlano poco di viaggi.
-Electroverse non ha né un feed né regole sul riuso.
+**Riuso permesso, ma non aggiunte**
+
+| Fonte | Licenza | Motivo |
+|---|---|---|
+| Ministero dei trasporti | CC BY 3.0 | Nel feed cantieri, PNRR e bonus: nulla per chi viaggia in bici o in elettrico |
+| Regione Emilia-Romagna | CC BY 4.0 | Il feed mescola concorsi, welfare e agricoltura |
+| GOV.UK, ministero dei trasporti e ufficio veicoli elettrici | OGL v3.0 | Statistiche, nomine e moduli per gli operatori |
+| Commissione europea, clima | CC BY 4.0 | Quasi solo mercato delle emissioni e conferenze |
+| weeklyOSM | CC0 | Rassegna per chi disegna le mappe, non notizie di viaggio |
+| Statens vegvesen (Norvegia) | Testi citando la fonte | Quasi solo cantieri locali, in norvegese |
+
+**Da verificare meglio:** Ministero del Turismo (la frase sulla licenza parla di "dati", e il
+feed riporta anche articoli di giornale), ministero francese dell'ecologia (note legali non
+raggiungibili), ministero spagnolo dei trasporti (sito non raggiungibile), MITECO, Città
+metropolitana di Bologna e osservatorio europeo EAFO (senza feed). Back on Track ed
+Electroverse non hanno regole sul riuso.
 
 Un feed pubblico non è un permesso di riuso. Prima di aprire il sito conviene
 far controllare l'uso delle fonti a un professionista.

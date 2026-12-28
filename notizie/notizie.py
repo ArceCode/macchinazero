@@ -343,13 +343,16 @@ PAGINE = {
               r'''<p class="abstract">(?P<estratto>.*?)</p>''',
     "eurovelo": r'''<article\b[^>]*>(?:(?!<article\b).)*?<a href="(?P<url>[^"]+)">(?:(?!<article\b).)*?<h[12]>(?P<titolo>.*?)</h[12]>\s*'''
                 r'''<div class="date">(?P<data>[^<]*)</div>\s*<p class="excerpt">(?P<estratto>.*?)</p>''',
+    "ecf": r'''<a href="(?P<url>[^"]*en/news/[^"]+/)">(?:(?!<a href).)*?<i class="bi bi-dot"></i>(?P<data>[^<]*)</div>'''
+           r'''(?:(?!<a href).)*?<div class="tit4[^>]*>(?P<titolo>.*?)</div>(?:(?!<a href).)*?<div class="content-midtext[^>]*>(?P<estratto>.*?)</div>''',
 }
 
 
-def leggi_pagina(dati, modello):
-    articoli = []
+def leggi_pagina(dati, modello, indirizzo=""):
+    """Articoli dell'elenco. I link relativi partono dalla radice del sito, come nella pagina ECF."""
+    articoli, radice = [], urllib.parse.urljoin(indirizzo, "/")
     for m in re.finditer(PAGINE[modello], dati.decode("utf-8", "replace"), re.S):
-        url, titolo = html.unescape(m["url"]), testo(m["titolo"])
+        url, titolo = urllib.parse.urljoin(radice, html.unescape(m["url"])), testo(m["titolo"])
         if url.startswith("https://") and not re.search(r"\s", url) and titolo:
             articoli.append({"url": url, "titolo": titolo[:300], "estratto": testo(m["estratto"])[:MAX_ESTRATTO],
                              "data": data_scritta(testo(m["data"]))})
@@ -360,7 +363,7 @@ def leggi_pagina(dati, modello):
 
 def leggi_fonte(fonte):
     dati = scarica(fonte["feed"])
-    articoli = leggi_pagina(dati, fonte["pagina"]) if fonte.get("pagina") else leggi_feed(dati)
+    articoli = leggi_pagina(dati, fonte["pagina"], fonte["feed"]) if fonte.get("pagina") else leggi_feed(dati)
     return [{**a, "fonte": fonte["nome"], "credito": fonte.get("credito", ""),
              "solo_titolo": fonte.get("solo_titolo", False)} for a in articoli]
 
