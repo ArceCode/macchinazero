@@ -189,21 +189,6 @@ func (q *request) post(path string, f url.Values) error {
 	if path == "/privacy/contact" || path == "/privacy/requests" {
 		return q.privacyAction(path, f)
 	}
-	if path == "/anonymous" {
-		return q.submit(f, true)
-	}
-	if path == "/anonymous/comment" {
-		err := q.comment(f, true)
-		// A mistyped or spent pass shouldn't cost the writer their draft.
-		// Redisplay only for the same, still-open discussion. Never echo the pass.
-		if refusal, ok := err.(*problem); ok && refusal.code == 400 {
-			p := &page{request: q, Path: path, Message: q.lang.problem(refusal.message), Draft: f.Get("text")}
-			if p.anonymousComment(f.Get("parent")) == nil && num(p.Story.ID) == f.Get("root") {
-				return q.render(refusal.code, p)
-			}
-		}
-		return err
-	}
 	if name == "" {
 		switch path {
 		case "/join":
@@ -299,9 +284,9 @@ func (q *request) post(path string, f url.Values) error {
 		fmt.Fprint(q.w, q.User.Balance)
 		return nil
 	case "/submit":
-		return q.submit(f, false)
+		return q.submit(f)
 	case "/comment":
-		return q.comment(f, false)
+		return q.comment(f)
 	case "/edit", "/delete", "/anonymize", "/edit/preview":
 		return q.changeItem(path, f)
 	case "/replies/read":
@@ -429,15 +414,15 @@ func storyTitle(f url.Values) (string, error) {
 	return title, nil
 }
 
-func (q *request) submit(f url.Values, prepaid bool) error {
+func (q *request) submit(f url.Values) error {
 	sub, err := q.postingCommunity(f)
 	if err != nil {
 		return err
 	}
-	err = q.submitStory(sub, f, prepaid)
+	err = q.submitStory(sub, f)
 	// Writing mode keeps its own draft and displays errors inline. Give
 	// ordinary forms the same chance to correct a link without losing text.
-	if prepaid || q.postRequest() || (!f.Has("lookup") && f.Get("url") == "") {
+	if q.postRequest() || (!f.Has("lookup") && f.Get("url") == "") {
 		return err
 	}
 	if refusal, ok := err.(*problem); ok && refusal.code == 400 {
@@ -452,10 +437,10 @@ func (q *request) returnDraft(sub string, f url.Values, code int, message string
 		Submission: &content{Title: f.Get("title"), URL: f.Get("url"), Text: f.Get("text")}})
 }
 
-func (q *request) submitStory(sub string, f url.Values, prepaid bool) error {
+func (q *request) submitStory(sub string, f url.Values) error {
 	if f.Has("lookup") {
 		mode := f.Get("lookup")
-		if prepaid || f.Has("pass") || f.Has("byline") || f.Has("separate") || len(f["lookup"]) != 1 || (mode != "find" && mode != "upvote") {
+		if f.Has("pass") || f.Has("byline") || f.Has("separate") || len(f["lookup"]) != 1 || (mode != "find" && mode != "upvote") {
 			return bad("Invalid link lookup.")
 		}
 		// Older open forms may still send "upvote". Lookups are always free.
@@ -479,12 +464,12 @@ func (q *request) submitStory(sub string, f url.Values, prepaid bool) error {
 		}
 	}
 	if f.Has("separate") {
-		if prepaid || duplicate == "" || !q.reviewedLink(f, sub, duplicate) {
+		if duplicate == "" || !q.reviewedLink(f, sub, duplicate) {
 			return bad("This confirmation is no longer valid. Review your story before submitting again.")
 		}
 		it.reviewed = f.Get("reviewed")
 	}
-	return q.publishItem(it, duplicate, f, prepaid)
+	return q.publishItem(it, duplicate, f)
 }
 
 // A reader who cannot afford a story can still open an existing link.
@@ -504,7 +489,7 @@ func (q *request) findDiscussion(sub string, f url.Values) error {
 	}
 	if result != "absent" {
 		title, _ := storyTitle(f) // A free lookup does not require a title.
-		return q.existingStory(result, content{Title: title, URL: link, Text: text}, false)
+		return q.existingStory(result, content{Title: title, URL: link, Text: text})
 	}
 	const message = "No one posted this link here in the last 24 hours. A new story costs 4 streetcred."
 	if q.postRequest() {
@@ -521,7 +506,7 @@ func commentText(f url.Values) (string, error) {
 	return text, nil
 }
 
-func (q *request) comment(f url.Values, prepaid bool) error {
+func (q *request) comment(f url.Values) error {
 	root, err := parseID(f.Get("root"))
 	if err != nil {
 		return err
@@ -535,7 +520,7 @@ func (q *request) comment(f url.Values, prepaid bool) error {
 		return err
 	}
 	it := &item{Root: root, Parent: parent, content: content{Text: text}}
-	return q.publishItem(it, "", f, prepaid)
+	return q.publishItem(it, "", f)
 }
 
 // A cooldown is a definitive refusal, so insert can discard the provisional
@@ -561,32 +546,22 @@ type postRetry struct {
 	Reviewed, Separate string
 }
 
-// An invalid anonymous request must never fall back to publishing by name.
-// Only the legacy redemption routes accept an already paid, unexpired pass.
-func (q *request) publishItem(it *item, duplicate string, f url.Values, prepaid bool) error {
+// Every contribution carries its author's name. Refuse forms that ask for
+// any other byline instead of silently publishing under the account.
+func (q *request) publishItem(it *item, duplicate string, f url.Values) error {
 	byline := f.Get("byline")
-	var pass string
-	if prepaid {
-		raw := strings.TrimSpace(f.Get("pass"))
-		_, valid := q.check(raw, "pass", "", q.Now, 30*86400)
-		if !valid || q.User != nil || len(f["pass"]) != 1 || f.Has("byline") {
-			return bad("Invalid or expired pass.")
-		}
-		pass = digest(raw)
-	} else if f.Has("pass") || len(f["byline"]) != 1 || (byline != "named" && byline != "anonymous") {
+	if f.Has("pass") || len(f["byline"]) != 1 || byline != "named" {
 		return bad("Missing or invalid byline. Copy your draft and reload the form before posting.")
 	}
-	if !prepaid && byline == "named" && it.Story() {
+	if it.Story() {
 		if handled, err := q.confirmStoryPrice(f, it, it.content); handled {
 			return err
 		}
 	}
-	if prepaid || byline == "anonymous" {
-		it.Author = anonymousAuthor()
-	} else if !it.Story() && f.Get("comment_policy") != "1" {
+	if !it.Story() && f.Get("comment_policy") != "1" {
 		return bad("The comment rules have changed. Copy your draft and reload to review them before posting.")
 	}
-	result, err := q.insert(it, q.viewer(), duplicate, pass, q.Now)
+	result, err := q.insert(it, q.viewer(), duplicate, "", q.Now)
 	if wait, ok := err.(postCooldown); ok {
 		q.w.Header().Set("Retry-After", num(int64(wait)))
 		if q.postRequest() {
@@ -599,9 +574,6 @@ func (q *request) publishItem(it *item, duplicate string, f url.Values, prepaid 
 				retry.Price = storyPrice(it.Text)
 				retry.Reviewed, retry.Separate = it.reviewed, f.Get("separate")
 			}
-			if byline == "anonymous" {
-				retry.Price = 12
-			}
 			return q.render(http.StatusTooManyRequests, &page{
 				request: q, View: "post-retry", Path: q.r.URL.Path, Sub: it.Sub,
 				Title: q.lang.text("retry.draft"), Message: wait.message(q.lang), Target: it, Mode: byline,
@@ -613,7 +585,7 @@ func (q *request) publishItem(it *item, duplicate string, f url.Values, prepaid 
 		return err
 	}
 	if strings.HasPrefix(result, "duplicate:") {
-		return q.existingStory(result, it.content, prepaid || byline == "anonymous")
+		return q.existingStory(result, it.content)
 	}
 	return q.postSaved(it, http.StatusCreated)
 }

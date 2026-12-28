@@ -42,7 +42,7 @@ func TestSessionRenewal(t *testing.T) {
 	must(t, err)
 	_, err = s.do("EXPIRE", index, 30*86400)
 	must(t, err)
-	for path, status := range map[string]int{"/rss": 200, "/static/site.css": 200, "/missing": 404, "/anonymous": 200} {
+	for path, status := range map[string]int{"/rss": 200, "/static/site.css": 200, "/missing": 404} {
 		for _, c := range getPage(t, q.app, path, status, first).Result().Cookies() {
 			if c.Name == first.Name {
 				t.Fatal("renewal outside signed-in page", path)

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/gomodule/redigo/redis"
 )
@@ -309,115 +308,6 @@ func TestCardRace(t *testing.T) {
 	_, err := s.do("HDEL", s.prefix+"u:alice", "mod:music")
 	must(t, err)
 	refused(t, q.post("/cards", offer))
-}
-
-func TestCardMiniere(t *testing.T) {
-	for _, n := range []int{2, 4, 8} {
-		t.Run(fmt.Sprint(n), func(t *testing.T) {
-			ps := mineAccounts(t, n)
-			s := ps[0].store
-			founder(t, s, "operator")
-			admin := authorRequest(t, s, "operator", time.Now().Unix())
-			for _, q := range ps {
-				_, err := s.do("HDEL", s.prefix+"u:"+q.viewer(), "founder", "mod")
-				must(t, err)
-			}
-			var v mineView
-			if n == 2 {
-				id := mineAction(t, ps[0], "join", "").ID
-				mineAction(t, ps[1], "join", "")
-				mineAction(t, ps[1], "ready", id)
-				v = mineAction(t, ps[0], "ready", id)
-			} else {
-				v, ps = startMineTeam(t, ps)
-			}
-			target := ps[v.Actor]
-			postCard(t, admin, offerCard(t, admin, "", target.viewer(), "red", "86400", 0))
-			opponent := ps[(v.Actor+1)%n]
-			other := mineAction(t, opponent, "poll", v.ID)
-			if n == 2 {
-				if other.Board.Reason != "Forfeit" || other.Board.Winner != 1-v.Actor {
-					t.Fatal("duel not settled")
-				}
-				balance(t, s, opponent.viewer(), 4099)
-				onlyMineMatch(t, opponent)
-			} else if other.Out&(1<<v.Actor) == 0 || other.Actor == v.Actor || other.Board.Reason != "" {
-				t.Fatalf("wrong team state %d %d", other.Out, other.Actor)
-			}
-			for _, op := range []string{"join", "practice", "live", "poll"} {
-				_, err := target.mineState(op, v.ID, nil, 0)
-				refused(t, err)
-			}
-		})
-	}
-}
-
-func TestCardMiniereQueues(t *testing.T) {
-	ps := mineAccounts(t, 4)
-	s := ps[0].store
-	founder(t, s, "operator")
-	admin := authorRequest(t, s, "operator", ps[0].Now)
-	for _, q := range ps[:2] {
-		_, err := s.do("HDEL", s.prefix+"u:"+q.viewer(), "founder", "mod")
-		must(t, err)
-	}
-	joinSize(t, ps[0], 2)
-	postCard(t, admin, offerCard(t, admin, "", ps[0].viewer(), "red", "3600", 0))
-	v := joinSize(t, ps[1], 2)
-	if v.Paired {
-		t.Fatal("banned seat paired in duel")
-	}
-	mineAction(t, ps[1], "cancel", v.ID)
-	team := joinSize(t, ps[1], 4)
-	joinSize(t, ps[2], 4)
-	postCard(t, admin, offerCard(t, admin, "", ps[1].viewer(), "red", "3600", 0))
-	v = mineAction(t, ps[2], "poll", team.ID)
-	if len(v.Players) != 1 || v.Players[0] != ps[2].viewer() {
-		t.Fatalf("queue changed: %v", v.Players)
-	}
-	for _, q := range ps {
-		balance(t, s, q.viewer(), 4096)
-	}
-}
-
-func TestCardMiniereInterruptedForfeit(t *testing.T) {
-	a, b := minePlayers(t)
-	s := a.store
-	founder(t, s, "operator")
-	_, err := s.do("HDEL", s.prefix+"u:"+a.viewer(), "founder", "mod")
-	must(t, err)
-	id := joinSize(t, a, 2).ID
-	joinSize(t, b, 2)
-	mineAction(t, b, "ready", id)
-	mineAction(t, a, "ready", id)
-	before, err := b.mineState("poll", id, nil, 0)
-	must(t, err)
-	// Interrupt the server between the decision and the normal forfeit.
-	raw, err := json.Marshal(cardDecision{Kind: "red", Reason: 6, State: "0:0:", Duration: 3600})
-	must(t, err)
-	_, err = s.run(cards, "issue", a.Now, "operator", "", a.viewer(), raw)
-	must(t, err)
-	c := s.primary.Get()
-	row, err := redis.Strings(mineMessages.Do(c, s.prefix, a.viewer(), id, a.Now, 0, "hello"))
-	c.Close()
-	must(t, err)
-	if row[0] != "closed" {
-		t.Fatal("chat still active")
-	}
-	stale, err := b.mineState("save", id, before.mineRound, before.Rev)
-	must(t, err)
-	if stale.Status != "retry" {
-		t.Fatal("stale save overwrote forfeit")
-	}
-	for range 2 {
-		after, err := b.mineState("poll", id, nil, 0)
-		must(t, err)
-		if after.Board.Reason != "Forfeit" || after.Board.Winner != 1 {
-			t.Fatal("missed interrupted forfeit")
-		}
-	}
-	balance(t, s, b.viewer(), 4099)
-	onlyMineMatch(t, b)
 }
 
 func TestCardStaffAndScope(t *testing.T) {

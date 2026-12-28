@@ -13,7 +13,6 @@
   const named = form.querySelector('[data-story-button]');
   const find = form.elements.lookup;
   const counter = document.querySelector('[data-balance]');
-  const anonymous = form.querySelector('button[value=anonymous]');
   const hint = form.querySelector('#story-hint');
   const counts = form.querySelectorAll('[data-count],[data-review-count]');
   const review = form.querySelector('#review-story');
@@ -77,7 +76,6 @@
         }
       }
     }
-    if (anonymous) anonymous.disabled = over || balance < 12 || !titled;
     let message;
     if (over) {
       message = length - max === 1 ? /*t:trim_one*/'Remove 1 character' :
@@ -93,8 +91,6 @@
         /*t:short_many*/'You need %d more streetcred for this length.'.replace('%d',charge - balance);
     } else if (link) {
       message = /*t:stories_with_a_url_can_include_up*/'Stories with a URL can include up to 5,000 characters.';
-    } else if (!named) {
-      message = /*t:your_pass_covers_the_full_story*/'Your pass covers the full story.';
     } else {
       const index = tiers.findIndex(t => t.price > Math.max(paid, tier.price));
       if (index >= 0) {

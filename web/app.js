@@ -466,18 +466,17 @@ function refreshIfChanged(res) {
   location.reload();
 }
 
-// Only check for open games while the header is on screen.
-const arcade=$('.arcade');
-if(arcade&&'IntersectionObserver' in window){
+// Notice a new release or chat activity while the header is on screen.
+const header=$('.shell>header');
+if(header&&'IntersectionObserver' in window){
   let timer,visible=false;
-  async function checkGames(){
+  async function pulse(){
     clearTimeout(timer);
     if(!visible||document.hidden)return;
-    timer=setTimeout(checkGames,15000);
+    timer=setTimeout(pulse,60000);
     try{
-      const res=await fetch('/miniere/queues',{credentials:'omit'});
-      // The queue response may be cached for two seconds. Chat also
-      // polls on phones where the header is hidden and knows about drafts.
+      const res=await fetch('/pulse',{credentials:'omit'});
+      // Chat also polls on phones where the header is hidden and knows about drafts.
       if (performance.now()>2500 && !$('#chat')) refreshIfChanged(res);
       const chat=$('.chat-link');
       if(chat&&res.ok){
@@ -486,15 +485,11 @@ if(arcade&&'IntersectionObserver' in window){
         chat.title=active?/*t:chat_active*/'Home chat · active':/*t:chat_link*/'Home chat';
         chat.setAttribute('aria-label',chat.title);
       }
-      const open=res.ok&&(await res.json()).some(Boolean);
-      arcade.classList.toggle('waiting',open);
-      arcade.title=open?/*t:miniere_waiting*/'Miniere · Players waiting':/*t:play_miniere*/'Play Miniere';
-      arcade.setAttribute('aria-label',arcade.title);
     }catch{}
   }
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
-    checkGames();
-  }).observe(arcade);
-  document.addEventListener('visibilitychange',checkGames);
+    pulse();
+  }).observe(header);
+  document.addEventListener('visibilitychange',pulse);
 }

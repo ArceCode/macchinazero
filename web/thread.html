@@ -21,7 +21,7 @@
       {{if .Duplicate.Text}}<small>{{t "duplicate.edits"}}</small>{{end}}
       <label class="confirm-separate"><input type="checkbox" name="confirm" value="separate" required> {{t "duplicate.confirm"}}</label>
       <div class="inline post-options">
-        <button class="priced" data-separate-price="{{.Duplicate.Price}}" {{if lt .User.Balance .Duplicate.Price}}disabled {{end}}name="byline" value="{{if .Duplicate.Anonymous}}anonymous{{else}}named{{end}}"><span>{{if .Duplicate.Anonymous}}{{t "duplicate.anonymous"}}{{else}}{{t "duplicate.named" .User.Name}}{{end}}</span> {{template "button-price" .Duplicate.Price}}</button>
+        <button class="priced" data-separate-price="{{.Duplicate.Price}}" {{if lt .User.Balance .Duplicate.Price}}disabled {{end}}name="byline" value="named"><span>{{t "duplicate.named" .User.Name}}</span> {{template "button-price" .Duplicate.Price}}</button>
       </div>
     </form>
   </details>
@@ -85,7 +85,7 @@
 {{define "composer-fields"}}
   {{$draft := and .Item.Story .Duplicate .Duplicate.Text}}
   {{if $draft}}
-    <strong>{{t "duplicate.label"}}{{if .Duplicate.Anonymous}}{{t "duplicate.anon"}}{{end}}</strong>
+    <strong>{{t "duplicate.label"}}</strong>
     {{if .Duplicate.TooLong}}<small>{{t "duplicate.length"}}</small>{{end}}
   {{end}}
   <textarea name="text" aria-label="{{t "composer_fields.comment"}}" rows="{{if $draft}}6{{else}}3{{end}}" maxlength="4000" required {{if $draft}}data-draft{{if .Duplicate.TooLong}} data-shorten{{end}}{{else if lt .User.Balance 1}}disabled{{end}} placeholder="{{template "writing-hint"}}">{{if $draft}}{{$draft}}{{end}}</textarea>
@@ -97,15 +97,7 @@
   <input type="hidden" name="comment_policy" value="1">
   <small>{{t "comment_policy.composer"}} <a href="/privacy#comments">{{t "comment_policy.retention"}}</a></small>
   <div class="inline post-options">
-    {{if and $draft .Duplicate.Anonymous}}
-      {{template "post-anonymously" .}}
-      <details><summary>{{t "duplicate.use_name"}}</summary>
-        <button class="priced" name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>{{t "duplicate.as_user" .User.Name}}</span> {{template "button-price" 1}}</button>
-      </details>
-    {{else}}
-      <button class="priced" name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>{{t "post_anonymously.comment"}}</span> {{template "button-price" 1}}</button>
-      {{template "post-anonymously" .}}
-    {{end}}
+    <button class="priced" name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>{{t "post_anonymously.comment"}}</span> {{template "button-price" 1}}</button>
     {{if not .Item.Story}}<button type="button" class="cancel-reply" hidden>{{t "composer_fields.cancel"}}</button>{{end}}
   </div>
 {{end}}

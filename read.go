@@ -223,11 +223,7 @@ func (q *request) read(path string) error {
 		if p.Proposals, err = p.communityRows(""); err != nil {
 			return err
 		}
-	case "/anonymous/comment":
-		if err := p.anonymousComment(args.Get("parent")); err != nil {
-			return err
-		}
-	case "/submit", "/anonymous", "/share":
+	case "/submit", "/share":
 		var sub string
 		if path == "/share" {
 			p.sharedLink(args)
@@ -241,9 +237,7 @@ func (q *request) read(path string) error {
 		p.View, p.Sub = "submit", sub
 		where := communityLabel(sub)
 		p.Title = q.lang.text("title.submit_to", where)
-		if path == "/anonymous" {
-			p.Title = q.lang.text("title.submit_anonymously_to", where)
-		} else if q.User == nil {
+		if q.User == nil {
 			p.View, p.Title = "login", q.lang.text("title.log_in_to_submit_to", where)
 		}
 	case "/moderators":
@@ -589,41 +583,6 @@ func (p *page) sources(parent bool) error {
 	}
 	if p.Path == "/replies" {
 		return p.checkReplyDeadlines(byID)
-	}
-	return nil
-}
-
-// The pass form needs only its parent and story. The publish script
-// rechecks both and the deadline before spending the pass.
-func (p *page) anonymousComment(raw string) error {
-	id, err := parseID(raw)
-	if err != nil {
-		return err
-	}
-	parent, err := p.get(id, "")
-	if err != nil {
-		return err
-	}
-	if parent.Status != "live" {
-		return missing()
-	}
-	p.View, p.Title, p.Target = "anonymous-comment", p.lang.text("title.anonymous_comment"), parent
-	root := parent
-	if !parent.Story() {
-		p.Title = p.lang.text("title.anonymous_reply")
-		root, err = p.get(parent.Root, "")
-		if err != nil {
-			return err
-		}
-		if !root.Story() || root.Status != "live" {
-			return missing()
-		}
-	}
-	if err := p.discussion(root); err != nil {
-		return err
-	}
-	if p.Closed {
-		return bad("This discussion is closed.")
 	}
 	return nil
 }

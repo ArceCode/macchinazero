@@ -26,26 +26,23 @@ type app struct {
 	Confirmed  bool
 	mirror     bool
 	*store
-	origin      string
-	host        string
-	secure      bool
-	proxy       bool
-	en, it      *siteResources
-	slots       chan struct{}
-	mineStreams chan struct{}
-	watchCtx    context.Context
-	mineLobby   mineLobby
-	room        *chatRoom
-	threads     requestGate
-	cards       requestGate
-	drafts      requestGate
-	limit       admission
-	cache       pageCache
-	started     time.Time
-	model       *moderator
-	bot         *telegram
-	Required    int
-	Reports     int
+	origin   string
+	host     string
+	secure   bool
+	proxy    bool
+	en, it   *siteResources
+	slots    chan struct{}
+	room     *chatRoom
+	threads  requestGate
+	cards    requestGate
+	drafts   requestGate
+	limit    admission
+	cache    pageCache
+	started  time.Time
+	model    *moderator
+	bot      *telegram
+	Required int
+	Reports  int
 }
 
 const (
@@ -73,12 +70,10 @@ func newApp(db *store, origin string) (*app, error) {
 	}
 	return &app{store: db, started: time.Now(), origin: origin, host: u.Host, secure: u.Scheme == "https",
 		en: en, it: it, Required: defaultBackers, Reports: defaultReports,
-		slots:       make(chan struct{}, requestLimit),
-		mineStreams: make(chan struct{}, 48),
-		watchCtx:    context.Background(),
-		threads:     newRequestGate(12, 24),
-		cards:       newRequestGate(4, 8),
-		drafts:      newRequestGate(4, 8)}, nil
+		slots:   make(chan struct{}, requestLimit),
+		threads: newRequestGate(12, 24),
+		cards:   newRequestGate(4, 8),
+		drafts:  newRequestGate(4, 8)}, nil
 }
 
 // systemd owns the socket and controls which local processes can reach it.
@@ -214,9 +209,6 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	// Only the live motion streams need to end early. Let HTTP drain moves,
-	// chat messages and all other in-flight requests normally.
-	a.watchCtx = ctx
 	listener, err := listen(*addr)
 	if err != nil {
 		log.Fatal(err)

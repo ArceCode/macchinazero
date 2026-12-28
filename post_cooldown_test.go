@@ -59,7 +59,6 @@ func checkPostingCooldown(t *testing.T, lang locale) {
 	balance(t, s, "writer", left)
 
 	comment.Set("parent", "2")
-	comment.Set("byline", "anonymous")
 	story.Set("title", "A second story")
 	story.Set("url", "https://example.net/post")
 	for _, tc := range []struct {
@@ -68,7 +67,7 @@ func checkPostingCooldown(t *testing.T, lang locale) {
 		window     int64
 		fields     []string
 	}{
-		{"/comment", "comment", comment, 30, []string{`name="root" value="1"`, `name="parent" value="2"`, `name="byline" value="anonymous"`}},
+		{"/comment", "comment", comment, 30, []string{`name="root" value="1"`, `name="parent" value="2"`, `name="byline" value="named"`}},
 		{"/submit", "story", story, 600, []string{"A second story", "https://example.net/post", `name="byline" value="named"`}},
 	} {
 		f := tc.form
@@ -111,12 +110,12 @@ func checkPostingCooldown(t *testing.T, lang locale) {
 			t.Fatal("unexpected cooldown after expiration")
 		}
 		if tc.kind == "comment" {
-			left -= 12
+			left -= 1
 			_, id, _ := strings.Cut(w.Header().Get("Location"), "#c")
 			reply, err := s.get(number(id), "")
 			must(t, err)
-			if !reply.Anonymous() || reply.Parent != 2 || reply.Text != "Hello </textarea> & voilà" {
-				t.Fatal("retry changed anonymous reply")
+			if reply.Author != "writer" || reply.Parent != 2 || reply.Text != "Hello </textarea> & voilà" {
+				t.Fatal("retry changed the reply")
 			}
 		} else {
 			left -= 4

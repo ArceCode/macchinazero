@@ -264,7 +264,7 @@ func TestCommentPolicyRoutes(t *testing.T) {
 		return w.Header().Get("Location")
 	}
 	const thread = "/item/1/policy_test"
-	for _, path := range []string{"/", "/account", thread, "/submit", "/miniere"} {
+	for _, path := range []string{"/", "/account", thread, "/submit"} {
 		body := page(path)
 		if strings.Count(body, "Accept and continue") != 1 || strings.Contains(body, "Use previous rules") || !strings.Contains(body, "including those you’ve already posted") {
 			t.Fatalf("missing single acceptance on %s", path)

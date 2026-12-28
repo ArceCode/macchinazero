@@ -138,29 +138,27 @@ func checkNoArticle(t *testing.T, s *store, id int64) {
 	}
 }
 
-func TestAnonymousArticleAndRemoval(t *testing.T) {
+func TestAnonymousBylineRefused(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
 	founder(t, s, "writer")
 	q := authorRequest(t, s, "writer", now)
+	refused(t, q.post("/submit", url.Values{"byline": {"anonymous"}, "title": {"A story"}, "text": {"Text"}, "price": {"4"}}))
+	must(t, q.post("/submit", url.Values{"byline": {"named"}, "title": {"A story"}, "text": {"Text"}, "price": {"4"}}))
+	refused(t, q.post("/comment", url.Values{"byline": {"anonymous"}, "root": {"1"}, "parent": {"1"}, "text": {"Reply"}, "comment_policy": {"1"}}))
+	balance(t, s, "writer", 4092)
+}
+
+func TestClosedAccountKeepsArticle(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
 	text := strings.Repeat("x", 100000)
-	must(t, q.post("/submit", url.Values{"byline": {"anonymous"}, "title": {"Anonymous article"}, "text": {text}, "price": {"4"}}))
-	balance(t, s, "writer", 4084)
-	it, err := s.get(1, "")
-	must(t, err)
-	u, err := s.lookup("writer")
-	must(t, err)
-	if !it.Anonymous() || it.Text != text || u.Spent != 0 || it.storyPaid != 0 {
-		t.Fatal("wrong anonymous article or public spending")
-	}
-	_, err = s.run(moderate, "remove", now, "writer", 1, "anonymous article")
-	must(t, err)
-	checkNoArticle(t, s, 1)
+	founder(t, s, "writer")
 	founder(t, s, "author")
-	it = &item{content: content{Title: "Public article", Text: text}}
-	_, err = s.insert(it, "author", "", "", now)
+	it := &item{content: content{Title: "Public article", Text: text}}
+	_, err := s.insert(it, "author", "", "", now)
 	must(t, err)
-	u, err = s.lookup("author")
+	u, err := s.lookup("author")
 	must(t, err)
 	must(t, s.retireAccount(u, now, ""))
 	drainDeletion(t, s, now)
@@ -210,8 +208,7 @@ func TestDuplicateLinkSubmission(t *testing.T) {
 		if !strings.Contains(body, "This link was already posted here.") ||
 			strings.Contains(body, "Consider upvoting") != suggest ||
 			!strings.Contains(body, `data-draft placeholder="Please use AI only for minor grammar corrections.">My draft</textarea>`) ||
-			!strings.Contains(body, "Publish separately") ||
-			strings.Contains(body, "Use my username instead") != (byline == "anonymous") {
+			!strings.Contains(body, "Publish separately")  {
 			t.Fatal("missing duplicate notice, draft, or byline")
 		}
 		q.w = httptest.NewRecorder()
@@ -224,7 +221,7 @@ func TestDuplicateLinkSubmission(t *testing.T) {
 		}
 	}
 	repost("david", "named", false, false)
-	repost("elena", "anonymous", true, true)
+	repost("elena", "named", true, true)
 	balance(t, s, "david", 38)
 	balance(t, s, "elena", 42)
 	voted, err := redis.Bool(s.do("EXISTS", s.prefix+"i:"+num(story.ID)+":votes"))
@@ -464,7 +461,7 @@ func TestWritingModeReceipt(t *testing.T) {
 	if slot == p.DraftKey() {
 		t.Fatal("draft key shared between communities")
 	}
-	for _, path := range []string{"/submit", "/anonymous", "/new"} {
+	for _, path := range []string{"/submit", "/new"} {
 		doc := getPage(t, q.app, path, 200, cookie).Body.String()
 		if path != "/new" && !strings.Contains(doc, `placeholder="Please use AI only for minor grammar corrections."></textarea>`) {
 			t.Fatalf("missing writing hint on %s", path)

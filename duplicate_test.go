@@ -113,7 +113,7 @@ func TestDuplicateDraftScope(t *testing.T) {
 	must(t, err)
 	text := strings.Repeat("è", 4500) + "</textarea><b>secret</b>"
 	q.r = httptest.NewRequest("POST", "/submit", nil)
-	must(t, q.post("/submit", url.Values{"url": {link}, "byline": {"anonymous"}, "title": {"Other"}, "text": {text}}))
+	must(t, q.post("/submit", url.Values{"url": {link}, "byline": {"named"}, "title": {"Other"}, "text": {text}}))
 	w := q.w.(*httptest.ResponseRecorder)
 	receipt := w.Result().Cookies()[0].Value
 	key := q.duplicateKey(original.ID, receipt)
@@ -134,8 +134,8 @@ func TestDuplicateDraftScope(t *testing.T) {
 		t.Fatal("draft crossed sessions or stories")
 	}
 	d := check(q.CSRF, original.ID)
-	if d == nil || !d.Anonymous || d.Text != text || !d.TooLong() {
-		t.Fatal("lost draft text or byline")
+	if d == nil || d.Text != text || !d.TooLong() {
+		t.Fatal("lost draft text")
 	}
 	if check(q.CSRF, original.ID) != nil {
 		t.Fatal("replayed receipt")

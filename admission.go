@@ -57,7 +57,7 @@ func (a *app) sourceID(ip net.IP, now int64) string {
 
 func background(r *http.Request) bool {
 	switch r.URL.Path {
-	case "/chat/sync", "/reading", "/visit", "/replies/read", "/edit/preview", "/miniere/poll", "/miniere/move", "/miniere/watch", "/miniere/chat":
+	case "/chat/sync", "/reading", "/visit", "/replies/read", "/edit/preview":
 		return r.Method == "POST"
 	}
 	return false
@@ -88,7 +88,7 @@ func (a *app) allow(source string, r *http.Request, now int64) bool {
 
 // Emit an alert once at each threshold, even if the client keeps trying.
 func (b *bucket) count(r *http.Request) (bool, string) {
-	if r.Method == "GET" && r.URL.Path == "/miniere/queues" {
+	if r.Method == "GET" && r.URL.Path == "/pulse" {
 		b.pulses++
 		return threshold(b.pulses, 600, "background")
 	}
@@ -97,22 +97,6 @@ func (b *bucket) count(r *http.Request) (bool, string) {
 		return threshold(b.room, 1800, "home-chat")
 	}
 	if background(r) {
-		if r.URL.Path == "/miniere/chat" {
-			b.chats++
-			return threshold(b.chats, 1800, "game-chat")
-		}
-		if r.URL.Path == "/miniere/move" {
-			b.motion++
-			return threshold(b.motion, 2400, "movement")
-		}
-		if r.URL.Path == "/miniere/watch" {
-			b.streams++
-			return threshold(b.streams, 180, "game-streams")
-		}
-		if r.URL.Path == "/miniere/poll" {
-			b.games++
-			return threshold(b.games, 600, "games")
-		}
 		if r.URL.Path == "/edit/preview" {
 			b.previews++
 			return threshold(b.previews, 600, "previews")
@@ -170,22 +154,6 @@ func (a *app) allowReader(name, path string, now int64) bool {
 	if path == "/chat/sync" {
 		b.room++
 		return b.room <= 180
-	}
-	if path == "/miniere/move" {
-		b.motion++
-		return b.motion <= 900
-	}
-	if path == "/miniere/chat" {
-		b.chats++
-		return b.chats <= 180
-	}
-	if path == "/miniere/watch" {
-		b.streams++
-		return b.streams <= 20
-	}
-	if path == "/miniere/poll" {
-		b.games++
-		return b.games <= 120
 	}
 	if path == "/edit/preview" {
 		b.previews++

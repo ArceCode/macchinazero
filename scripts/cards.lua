@@ -85,32 +85,6 @@ end
 local function log(action,c)
     logDecision(p,sub,now-now%3600,actor,action,c.reason,c.expires == forever and 0 or c.expires-c.time)
 end
--- Resolve room state before making any changes. The room script already
--- removes missing seats from filling teams and revalidates everyone before
--- charging a full room. A running room consumes the mask with its next save.
-local function planSeat()
-    local base = p..'miniere:1:'
-    local seat = base..'seat:'..name
-    local room = call('GET',seat)
-    if not room then return end
-    local key = base..'game:'..room
-    local rev,done,a,b,names,kicks = unpack(call('HMGET',key,'rev','done','a','b','names','kicks'))
-    if not rev or rev == '-1' or done or (not names and (not a or not b or b == '')) then
-        local waiting = call('GET',base..'waiting') == name
-        return function()
-            call('DEL',seat)
-            if waiting then call('DEL',base..'waiting') end
-        end
-    end
-    local bitno = 1
-    for member in string.gmatch(names or (a..','..b),'[^,]+') do
-        if member == name then
-            local mask = bit.bor(tonumber(kicks or 0),bitno)
-            return function() call('HSET',key,'kicks',mask) end
-        end
-        bitno = bitno*2
-    end
-end
 
 if op == 'issue' then
     if actor == name or siteAdmin(user) or (not siteAdmin(who) and moderates(user,'')) or
@@ -141,7 +115,6 @@ if op == 'issue' then
         c.expires = entry.Duration == 0 and forever or now+entry.Duration
         if c.expires <= now or c.expires > forever then return '!Invalid duration.' end
     else return '!Invalid card.' end
-    local removeSeat = sub == '' and c.kind ~= 'yellow' and planSeat()
     c.id = call('INCR',p..'card-seq')
     call('ZADD',p..'cards:'..name,c.id,c.id)
     call('ZADD',history,c.id,c.id)
@@ -163,7 +136,6 @@ if op == 'issue' then
         call('HSET',user,'blocked:'..sub,c.expires)
         call('ZADD',p..'banned:'..sub,c.id,name)
         if c.expires ~= forever then call('ZADD',p..'card-due',c.expires,c.id) end
-        if removeSeat then removeSeat() end
     end
     if c.expires ~= forever then call('ZADD',p..'card-purge',c.expires+keep,c.id) end
     cardSave(p,c)

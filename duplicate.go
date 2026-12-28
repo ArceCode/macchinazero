@@ -12,16 +12,12 @@ import (
 
 type duplicateStory struct {
 	content
-	Anonymous              bool
 	Reviewed, Confirmation string `json:"-"`
 }
 
 func (d *duplicateStory) TooLong() bool { return utf8.RuneCountInString(d.Text) > 4000 }
 
 func (d *duplicateStory) Price() int {
-	if d.Anonymous {
-		return 12
-	}
 	return baseStoryPrice
 }
 
@@ -31,7 +27,7 @@ func (q *request) duplicateKey(id int64, receipt string) string {
 	return q.prefix + "duplicate:" + q.sign("duplicate-draft", q.CSRF, num(id)+"."+receipt)
 }
 
-func (q *request) existingStory(result string, draft content, anonymous bool) error {
+func (q *request) existingStory(result string, draft content) error {
 	id, err := parseID(strings.TrimPrefix(result, "duplicate:"))
 	if err != nil {
 		return err
@@ -43,7 +39,7 @@ func (q *request) existingStory(result string, draft content, anonymous bool) er
 	if original.Status != "live" && original.Status != "discussion" && original.Into == 0 {
 		return bad("This discussion is no longer available.")
 	}
-	data, err := json.Marshal(duplicateStory{content: draft, Anonymous: anonymous})
+	data, err := json.Marshal(duplicateStory{content: draft})
 	if err != nil {
 		return err
 	}
@@ -89,12 +85,8 @@ func (p *page) readDuplicate(receipt string) error {
 	if err != nil {
 		return err
 	}
-	byline := "named"
-	if d.Anonymous {
-		byline = "anonymous"
-	}
 	d.Reviewed = num(root.ID) + ":" + num(root.Version)
-	d.Confirmation = p.issue("separate", p.separateOwner(root.Sub, hash, byline, d.Reviewed), p.Now)
+	d.Confirmation = p.issue("separate", p.separateOwner(root.Sub, hash, "named", d.Reviewed), p.Now)
 	return nil
 }
 

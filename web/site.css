@@ -79,15 +79,6 @@ nav a:hover {color:white;text-decoration:none}
 .chat-link {justify-content:center;min-width:24px}
 .chat-link[aria-current]::after {position:absolute;height:3px;bottom:0;left:-4px;right:-4px;content:"";background:var(--sun)}
 .chat-link.active::before {content:"";position:absolute;top:calc(50% - 13px);right:0;border-radius:50%;background:#6cf4b4;box-shadow:0 0 0 2px var(--night);width:8px;height:8px}
-.arcade {position:relative}
-.arcade.waiting::after {
-  content:""; position:absolute; top:calc(50% - 14px); left:calc(50% + 6px);
-  width:8px; height:8px; background:#68ffc0; box-shadow:0 0 0 2px #191638,0 0 8px #68ffc0;
-  clip-path:polygon(0 20%,20% 20%,20% 0,80% 0,80% 20%,100% 20%,100% 80%,80% 80%,80% 100%,20% 100%,20% 80%,0 80%);
-}
-.arcade.waiting img {filter:drop-shadow(0 0 4px #68ffc0a8)}
-.arcade img {image-rendering:pixelated}
-.arcade:hover img {transform:translateY(-2px)}
 .tools .submit {min-height:28px;color:var(--night);background:var(--sun);padding:0 11px 0 8px;box-shadow:2px 2px #0e0c29}
 .tools .submit:hover {background:#ffe9a4}
 .review-alert {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 23px;min-height:36px;

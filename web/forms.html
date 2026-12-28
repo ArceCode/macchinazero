@@ -238,7 +238,7 @@
   </label>
   <p class="post-wait" data-retry-after="{{.Retry.After}}">{{.Message}}</p>
   <div class="inline post-options">
-    <button class="priced" name="byline" value="{{.Mode}}"><span>{{if eq .Mode "anonymous"}}{{t "about.post_anonymously"}}{{else}}{{t "story_form.post_as"}} {{.User.Name}}{{end}}</span> {{template "button-price" .Retry.Price}}</button>
+    <button class="priced" name="byline" value="{{.Mode}}"><span>{{t "story_form.post_as"}} {{.User.Name}}</span> {{template "button-price" .Retry.Price}}</button>
   </div>
 </form>
 {{end}}
@@ -247,9 +247,6 @@
 {{$editing := eq .View "edit"}}
 {{if eq .Path "/submit"}}
   <p>{{if .Incoming}}{{t "story_form.incoming"}}{{else}}{{t "story_form.share"}}{{end}}</p>
-{{else if eq .Path "/anonymous"}}
-  <p>{{t "story_form.this_page_accepts_previously_purchased_passes"}}</p>
-  <p>{{t "story_form.to_comment_instead_use"}} <code>/anonymous/comment?parent=ID</code> {{t "story_form.with_the_story_or_comment_number"}}</p>
 {{end}}
 {{$form := .StoryForm}}
 {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>
@@ -261,7 +258,6 @@
 <form method="post" action="{{if $editing}}/edit{{else}}{{.ScopedURL .Path}}{{end}}" class="stack story-form"{{if $form.Writer}} id="writing" data-draft-key="{{.DraftKey}}" autocomplete="off"{{end}}>
   {{if $form.Writer}}{{template "writer-head" .}}{{end}}
   {{template "csrf" .}}
-  {{if eq .Path "/anonymous"}}{{template "pass-field"}}{{end}}
   <label class="story-title">{{t "story_form.title"}}<input name="title" maxlength="140" required value="{{$form.Title}}"></label>
   {{if $editing}}
     <input type="hidden" name="id" value="{{.Target.ID}}">
@@ -273,8 +269,7 @@
   {{end}}
   {{template "story-text" $form}}
   {{if $form.Writer}}{{template "writer-foot" .}}{{end}}
-  {{if eq .Path "/anonymous"}}<button>{{t "story_form.redeem_pass_and_post_to"}} {{scope .Sub}}</button>
-  {{else if $editing}}
+  {{if $editing}}
     <small class="edit-note">{{if .PinID}}{{t "story_form.this_story_will_stay_pinned_after"}} {{end}}{{t "story_form.you_can_edit_for_24_hours"}}</small>
     <div class="inline post-options">
       <button data-story-button>{{t "story_form.save_changes"}}{{template "edit-charge" $form}}</button>
@@ -284,7 +279,6 @@
   <div class="inline post-options">
     <button name="lookup" value="find" formnovalidate{{if ge .User.Balance 4}} type="button" hidden{{end}}>{{t "story_form.lookup"}}</button>
     <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}><span class="priced"><span class="compact-label">{{t "story_form.post_to"}} {{scope .Sub}}</span><span class="review-label" hidden>{{t "story_form.post_as"}} {{.User.Name}}</span> <span class="price" data-charge>{{$form.Charge}}</span> {{template "coin"}}</span><span data-extra {{if not $form.Extra}}hidden{{end}}>{{t "story_form.includes"}} {{$form.Extra}} {{t "story_form.for_length"}}</span></button>
-    {{template "post-anonymously" .}}
   </div>
   {{end}}
 </form>
@@ -330,31 +324,6 @@
     <small id="story-hint" role="status">{{t "story_text.up_to_100_000_characters_for"}}</small>
     {{range .Tiers}}<span hidden data-limit="{{.Limit}}" data-price="{{.Price}}"></span>{{end}}
   </div>
-{{end}}
-
-{{define "post-anonymously"}}
-  <button class="secondary priced" name="byline" value="anonymous"{{if lt .User.Balance 12}} disabled{{end}}><span>{{if eq .View "submit"}}{{t "post_anonymously.post"}}{{else}}{{t "post_anonymously.comment"}}{{end}} {{t "post_anonymously.anonymously"}}</span> {{template "button-price" 12}}</button>
-{{end}}
-
-{{define "pass-field"}}
-  <label>{{t "pass_field.single_use_pass"}}<input name="pass" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
-{{end}}
-
-{{define "anonymous-comment"}}
-  <p>{{t "anonymous_comment.on"}} <a href="{{.Story.Permalink}}">{{storyTitle .Story}}</a></p>
-  {{if not .Target.Story}}
-    <blockquote class="reply-parent"><a href="{{.Target.Link}}">{{t "anonymous_comment.replying_to"}} {{.Target.Byline}}</a><div class="body">{{preview .Target.Text}}</div></blockquote>
-  {{end}}
-  <p>{{t "anonymous_comment.you_ll_post_under_a_random"}}</p>
-  {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
-  <form method="post" action="/anonymous/comment" class="stack" id="anonymous-comment" autocomplete="off">
-    {{template "csrf" .}}<input type="hidden" name="root" value="{{.Story.ID}}"><input type="hidden" name="parent" value="{{.Target.ID}}">
-    {{template "pass-field"}}
-    <label>{{t "anonymous_comment.comment"}}<textarea name="text" rows="6" maxlength="4000" required aria-describedby="format-help" placeholder="{{template "writing-hint"}}">{{.Draft}}</textarea></label>
-    <small id="format-help">{{template "comment-help"}}</small>
-    <section hidden><strong>{{t "anonymous_comment.live_preview"}}</strong>{{template "comment-preview" ""}}</section>
-    <div class="inline"><button>{{t "anonymous_comment.use_pass_and_post_anonymously"}}</button><a href="{{.Target.Permalink}}">{{t "anonymous_comment.cancel"}}</a></div>
-  </form>
 {{end}}
 
 {{define "about"}}
@@ -409,8 +378,6 @@
         <tr><td>{{t "about.downvote_a_comment"}}</td><td>2</td></tr>
         <tr><td>{{t "about.downvote_a_story"}}</td><td>3</td></tr>
         <tr><td>{{t "about.propose_or_back_a_community"}}</td><td>8</td></tr>
-        <tr><td>{{t "about.anonymous_story_comment_or_reply"}}</td><td>12</td></tr>
-        <tr><td><a href="/miniere">{{t "about.match"}}</a></td><td>{{t "about.price_player"}}</td></tr>
         <tr><td>{{t "about.react_save_or_subscribe"}}</td><td>{{t "about.free"}}</td></tr>
       </tbody>
     </table>
@@ -429,16 +396,6 @@
     <p>{{t "about.chat_time"}}</p>
     <p>{{t "about.chat_history"}}</p>
     {{end}}
-    <h3 id="miniere"><a href="/miniere">Miniere</a></h3>
-    <p>{{t "about.miniere_chat"}}</p>
-    <p>{{t "about.miniere"}}</p>
-    <p>{{t "about.miniere_cost"}}</p>
-    <p>{{t "about.miniere_timeout"}}</p>
-    <p>{{t "about.miniere_relay"}}</p>
-    <p>{{t "about.miniere_forfeit"}}</p>
-    <p>{{t "about.miniere_air"}}</p>
-    <p>{{t "about.miniere_clock"}}</p>
-    <p><a href="/miniere/leaderboard">{{t "about.miniere_leaderboard"}}</a> {{t "about.miniere_elo"}}</p>
     <h3 id="rewards">{{t "about.votes_and_rewards"}}</h3>
     <p>{{t "about.only_you_see_your_vote_for"}}</p>
     <p>{{t "about.you_can_reward_the_same_author"}}</p>
@@ -470,11 +427,6 @@
     <p>{{t "about.delete_window"}} <strong>{{t "comment_policy.seven_days"}}</strong>. {{t "about.story_deletion"}}</p>
     <p>{{t "about.after_window"}} <strong>{{t "action.remove_name"}}</strong> {{t "about.after_removal"}} <a href="/privacy#comments">{{t "comment_policy.rules"}}</a></p>
     <p>{{t "about.you_can_delete_a_comment_posted"}} <strong>{{t "about.deleted_comment"}}</strong> {{t "about.placeholder_keeps_the_original_posting_time"}}</p>
-    <h3 id="anonymous">{{t "about.posting_anonymously"}}</h3>
-    <p>{{t "about.choose"}} <strong>{{t "about.post_anonymously"}}</strong> {{t "about.for_a_story_or"}} <strong>{{t "about.comment_anonymously"}}</strong> {{t "about.for_a_comment_or_reply_both"}}</p>
-    <p>{{t "about.each_post_gets_a_fresh_random"}} <code>anonymous-</code>{{t "about.your_public_spending_total_and_post"}}</p>
-    <p>{{t "about.the_server_sees_your_account_when"}} <a href="/privacy">{{t "about.privacy"}}</a></p>
-    <p>{{t "about.anonymous_posts_stay_off_your_profile"}}</p>
     <h3><a href="/communities">{{t "about.communities"}}</a></h3>
     <p>{{t "about.search_by_the_first_letters_of"}}</p>
     {{template "founding-rules" .Required}}

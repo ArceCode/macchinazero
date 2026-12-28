@@ -422,7 +422,6 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	// Prices belong on the submission buttons, not the editor toggle.
 	if !strings.Contains(page, `data-balance>`+num(q.User.Balance)+`</span> <img class="coin"`) ||
 		strings.Count(page, `Comment</span> <span class="price">1</span> <img class="coin"`) != 2 ||
-		strings.Count(page, `Comment anonymously</span> <span class="price">12</span> <img class="coin"`) != 2 ||
 		!strings.Contains(page, `<button value="report" class="priced" disabled>Send report</button>`) ||
 		!strings.Contains(page, "is free to report") || !strings.Contains(page, "Other reports cost 1 streetcred") {
 		t.Fatal("balance or reply price missing its streetcred icon")
@@ -440,7 +439,7 @@ func TestComposerAndModeratorControls(t *testing.T) {
 		t.Fatal("expected a text-only Report button")
 	}
 	cancel := strings.Index(controls, `<button type="button" class="cancel-reply" hidden>Cancel</button>`)
-	if strings.Count(page, `class="cancel-reply"`) != 1 || cancel <= strings.Index(controls, `value="anonymous"`) || cancel <= reply {
+	if strings.Count(page, `class="cancel-reply"`) != 1 || cancel <= strings.Index(controls, `value="named"`) || cancel <= reply {
 		t.Fatal("expected a non-submitting Cancel button after the reply submission buttons only")
 	}
 	for _, text := range []string{"Hello", "mod-link", `class="reaction-picker"`, `value="love"`, `value="fun"`, `value="insightful"`, `value="thanks"`, `value="wtf"`, `value="sad"`} {

@@ -352,7 +352,7 @@ func TestEarlyStorySubmission(t *testing.T) {
 				strings.Contains(doc, `data-story-button disabled`) == tc.allowed ||
 				!strings.Contains(doc, lookup) || strings.Contains(doc, lookup+` type="button" hidden`) != tc.allowed ||
 				strings.Contains(doc, `name="lookup" value="upvote"`) ||
-				strings.Contains(doc, `value="anonymous" disabled`) != (tc.amount < 12) {
+				strings.Contains(doc, `value="anonymous"`) {
 				t.Fatal("submission buttons disagree with eligibility")
 			}
 			state, err := s.insert(&item{content: content{Title: "Example"}}, tc.name, "", "", now)

@@ -218,23 +218,19 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer gate.release()
 	}
-	slots := a.slots
-	if r.Method == "POST" && r.URL.Path == "/miniere/watch" {
-		slots = a.mineStreams
-	}
 	select {
-	case slots <- struct{}{}:
-		defer func() { <-slots }()
+	case a.slots <- struct{}{}:
+		defer func() { <-a.slots }()
 	default:
 		http.Error(w, "Server busy", 503)
 		return
 	}
 
-	if r.URL.Path == "/miniere/queues" || r.URL.Path == "/chat/sync" {
+	if r.URL.Path == "/pulse" || r.URL.Path == "/chat/sync" {
 		h.Set("X-MZ-Release", webRelease)
 	}
-	if r.Method == "GET" && r.URL.Path == "/miniere/queues" {
-		a.mineOccupancy(w, now)
+	if r.Method == "GET" && r.URL.Path == "/pulse" {
+		a.pulse(w)
 		return
 	}
 
@@ -276,7 +272,6 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
 		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
-			"miniere.ttf", "miniere.js", "miniere-art.js", "miniere-rope.js", "miniere-live.js", "miniere-chat.js", "miniere.css", "miniere.svg",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
@@ -323,6 +318,15 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// The header polls for a new release. Neither a session nor Redis is needed.
+func (a *app) pulse(w http.ResponseWriter) {
+	if a.room != nil && a.room.active.Load() {
+		w.Header().Set("X-Chat-Active", "1")
+	}
+	w.Header().Set("Cache-Control", "public, max-age=2")
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (q *request) handle() error {
 	r := q.r
 	path := r.URL.Path
@@ -362,9 +366,7 @@ func (q *request) handle() error {
 			return err
 		}
 	}
-	if path == "/anonymous" || path == "/anonymous/comment" {
-		q.w.Header().Set("X-Robots-Tag", "noindex")
-	} else if sid != "" {
+	if sid != "" {
 		session, err := q.session(sid)
 		if err != nil {
 			return err
@@ -377,8 +379,7 @@ func (q *request) handle() error {
 	if r.Method != "POST" && path == "/following.opml" {
 		return q.opml()
 	}
-	// A guest form uses its own browser nonce. Anonymous redemption never
-	// queries the account or includes its identifier in a Redis command.
+	// A guest form uses its own browser nonce.
 	if q.User == nil && q.public.path == "" {
 		owner := q.cookie("guest")
 		if owner == "" && r.Method != "POST" {
@@ -404,7 +405,7 @@ func (q *request) handle() error {
 		// One four-byte Unicode character can take twelve bytes on the
 		// wire. Reserve the larger budget only for story forms.
 		limit := int64(smallFormLimit)
-		if (q.User != nil && (path == "/submit" || path == "/edit")) || path == "/anonymous" {
+		if q.User != nil && (path == "/submit" || path == "/edit") {
 			limit += 12 * storyTextLimit
 		}
 		var err error
@@ -430,17 +431,8 @@ func (q *request) handle() error {
 			q.w.Header().Set("Retry-After", "60")
 			return &problem{429, "Please slow down."}
 		}
-		if path == "/miniere/move" || path == "/miniere/watch" {
-			return q.mineLive(r.PostForm, path == "/miniere/watch")
-		}
 		if path == "/chat/sync" && q.room != nil {
 			return q.chatSync(r.PostForm)
-		}
-		if path == "/miniere/chat" {
-			return q.mineChat(r.PostForm)
-		}
-		if path == "/miniere" || path == "/miniere/poll" {
-			return q.playMine(r.PostForm)
 		}
 		return q.post(path, r.PostForm)
 	}
@@ -460,12 +452,6 @@ func (q *request) handle() error {
 		}
 		return q.render(http.StatusOK, &page{request: q, View: "chat", Path: path, Title: q.lang.text("layout.home_chat")})
 	}
-	if path == "/miniere" {
-		return q.minePage()
-	}
-	if path == "/miniere/leaderboard" {
-		return q.mineLeaderboard()
-	}
 	return q.read(path)
 }
 
@@ -478,9 +464,6 @@ func allowedBeforeAcceptance(r *http.Request) bool {
 		return true
 	case "/account/comments":
 		return r.Method == "POST"
-	case "/miniere/move", "/miniere/watch", "/miniere/chat", "/miniere/poll", "/miniere":
-		// Let existing matches finish, without allowing new ones.
-		return r.Method == "POST" && r.PostForm.Get("op") != "join" && r.PostForm.Get("op") != "practice"
 	}
 	return false
 }

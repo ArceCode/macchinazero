@@ -670,14 +670,6 @@ func TestEarlyTheme(t *testing.T) {
 }
 
 func TestThemeFallbacks(t *testing.T) {
-	a, err := newApp(testStore(t), "https://example.test")
-	must(t, err)
-	game := getPage(t, a, "/miniere", 200, nil).Body.String()
-	if !strings.Contains(game, `<meta name="color-scheme" content="dark">`) ||
-		!strings.Contains(game, `<meta name="theme-color" content="#100e20">`) {
-		t.Fatal("Miniere must advertise its own dark theme")
-	}
-
 	// A saved preference sets data-theme. The system fallback must use
 	// the same palette and only match while that attribute is absent.
 	manual := regexp.MustCompile(`:root\[data-theme=dark\]\s*\{([^}]+)\}`)
@@ -786,55 +778,12 @@ func TestEarlyActionControls(t *testing.T) {
 		}
 	}
 	for _, path := range []string{story.Permalink(), story.Permalink() + "?show=new", "/comments"} {
-		check(path, "downvote", "report", "anonymous-post")
+		check(path, "downvote", "report")
 	}
-	check("/submit", "anonymous-post")
+	check("/submit")
 	_, err = s.do("SADD", s.prefix+"following:reader", "music")
 	must(t, err)
 	check("/account")
-}
-
-func TestEarlyAnonymousConfirmation(t *testing.T) {
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("no JavaScript runtime")
-	}
-	// With the rest of the discussion still in transit, a plain submit
-	// would immediately spend 12 credits. Run just the early script.
-	const test = `
-const assert = require("node:assert/strict");
-const clicks = [];
-const dialog = {showModal(){ this.open = true; }};
-const document = {
-  querySelector:s=>s==="#anonymous-post" ? dialog : null,
-  addEventListener(type, fn){ if (type==="click") clicks.push(fn); }
-};
-const submissions = [];
-const form = {reportValidity:()=>true, requestSubmit:button=>submissions.push(button)};
-const button = {form, value:"anonymous"};
-const HTMLFormElement = {prototype:form};
-require("node:vm").runInNewContext(require("node:fs").readFileSync("web/controls.js","utf8"),
-  {document, HTMLFormElement});
-async function click(choice) {
-  let prevented = false;
-  const event = {target:{closest:s=>s==="button[value=anonymous]" ? button : null},
-    preventDefault(){ prevented = true; }};
-  const done = Promise.all(clicks.map(fn=>fn(event)));
-  assert(prevented && dialog.open);
-  assert.deepEqual(submissions, []);
-  dialog.open = false;
-  dialog.returnValue = choice;
-  dialog.onclose();
-  await done;
-}
-(async () => {
-  await click("cancel");
-  await click("post");
-  assert.deepEqual(submissions, [button]);
-})();
-`
-	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
 }
 
 func TestIdleWebRefresh(t *testing.T) {
@@ -842,7 +791,7 @@ func TestIdleWebRefresh(t *testing.T) {
 	if !p.CanReload() || !p.Refreshable() {
 		t.Fatal("reading view cannot refresh")
 	}
-	for _, view := range []string{"submit", "edit", "account", "miniere"} {
+	for _, view := range []string{"submit", "edit", "account"} {
 		p.View = view
 		if p.Refreshable() {
 			t.Fatal("unsafe refresh", view)

@@ -21,7 +21,6 @@
 {{with .Cards.Review}}
   <h2>{{cardSummary .}} · {{.Name}}</h2>
   <p class="notice"><strong>{{if .Sub}}{{t "cards.only" (scope .Sub)}}{{else}}{{t "cards.whole_site"}}{{end}}</strong>
-    {{if and (not .Sub) (eq .Op "issue") (or .Escalates (eq .Kind "red"))}}<br>{{t "cards.forfeit"}}{{if $.Cards.InGame}} {{t "cards.playing"}}{{end}}{{end}}
   </p>
   <p>{{t "cards.reason"}} · <strong>{{cardReason .Reason}}</strong>{{with .Item}} · {{t "cards.contribution" .}}{{end}}</p>
   {{with .Note}}<p class="case-text">{{.}}</p>{{end}}

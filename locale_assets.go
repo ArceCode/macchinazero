@@ -10,7 +10,7 @@ import (
 // on its own (including in JS tests), and quote translations as JSON, never JS.
 var scriptMessage = regexp.MustCompile(`/\*t:([a-z0-9_]+)\*/'([^'\n]*)'`)
 
-var localizedModule = regexp.MustCompile(`'\./(writer|pixel|miniere-chat)\.js\?v=[0-9]+`)
+var localizedModule = regexp.MustCompile(`'\./(writer|pixel)\.js\?v=[0-9]+`)
 
 func (l locale) scripts() (map[string][]byte, error) {
 	scripts := make(map[string][]byte)
@@ -18,13 +18,13 @@ func (l locale) scripts() (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range []string{"app.js", "controls.js", "story.js", "avatar.js", "pixel.js", "preview.js", "writer.js", "miniere.js", "miniere-chat.js", "chat.js", "chat-ban.js", "chat-images.js", "chat-mentions.js"} {
+	for _, name := range []string{"app.js", "controls.js", "story.js", "avatar.js", "pixel.js", "preview.js", "writer.js", "chat.js", "chat-ban.js", "chat-images.js", "chat-mentions.js"} {
 		src, err := files.ReadFile("web/" + name)
 		if err != nil {
 			return nil, err
 		}
 		// Include the shared helper without adding a request.
-		if name == "controls.js" || name == "miniere.js" {
+		if name == "controls.js" {
 			src = append(src, balance...)
 		}
 		var mismatch error

@@ -4,7 +4,6 @@ import (
 	"crypto/hmac"
 	"encoding/base64"
 	"encoding/json"
-	"log"
 	"net/url"
 	"strings"
 
@@ -86,7 +85,6 @@ type cardPage struct {
 	Ban      int64
 	State    string
 	More     bool
-	InGame   bool
 	Review   *cardDecision
 	Signed   string
 }
@@ -276,14 +274,6 @@ func (q *request) cardAction(path string, f url.Values) error {
 		if _, err = q.run(cards, d.Op, q.Now, q.viewer(), d.Sub, d.Name, raw); err != nil {
 			return err
 		}
-		if d.Op == "issue" && d.Sub == "" && (d.Kind == "red" || d.Escalates) {
-			// Only the internal enforce operation can consume a marked seat.
-			// Another player's next poll also settles it if this process stops.
-			runner := &request{app: q.app, Now: q.Now, User: &account{Name: d.Name}}
-			if _, err := runner.mineState("enforce", "", nil, 0); err != nil {
-				log.Printf("pending Miniere forfeit (%T)", err)
-			}
-		}
 		return q.redirect("/cards?sub=" + d.Sub + "&name=" + d.Name)
 	}
 	d := cardDecision{Op: op, Sub: f.Get("sub"), Name: f.Get("name"), At: q.Now, Note: strings.TrimSpace(f.Get("note"))}
@@ -335,13 +325,6 @@ func (q *request) cardAction(path string, f url.Values) error {
 			}
 		default:
 			return bad("Choose a yellow or red card.")
-		}
-		if d.Sub == "" && (d.Escalates || d.Kind == "red") {
-			var err error
-			p.Cards.InGame, err = redis.Bool(q.do("EXISTS", q.prefix+"miniere:1:seat:"+d.Name))
-			if err != nil {
-				return err
-			}
 		}
 		p.Cards.Review = &d
 		p.Title = q.lang.text("cards.review_decision")

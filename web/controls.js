@@ -252,7 +252,6 @@ function updateComposer(form) {
   const text = $('textarea',form);
   text.disabled = locked && !text.hasAttribute('data-draft');
   $('button[value=named]',form).disabled = locked;
-  $('button[value=anonymous]',form).disabled = balance < 12;
   $('[data-locked]',form).hidden = !locked;
   $('[data-hint]',form).hidden = locked;
 }
@@ -275,7 +274,7 @@ function updateBalanceControls() {
   if ($('.lead')) {
     const separate = $('[data-separate-price]');
     if (separate) separate.disabled = balance < Number(separate.dataset.separatePrice);
-    whenParsed($('main'),'.thread-compose button[value=anonymous],.thread-compose>p',button => {
+    whenParsed($('main'),'.thread-compose button[value=named],.thread-compose>p',button => {
       if (button.form) updateComposer(button.form);
     });
   } else {
@@ -384,21 +383,6 @@ function confirmAction(dialog, action) {
   return new Promise(resolve => {
     dialog.onclose = () => resolve(dialog.returnValue === action);
     dialog.showModal();
-  });
-}
-
-// Keep the submitter so the browser includes the anonymous choice in the
-// POST. A plain form.submit() would silently publish under the member’s name.
-const anonymousPost = $('#anonymous-post');
-if (anonymousPost?.showModal && HTMLFormElement.prototype.requestSubmit) {
-  document.addEventListener('click', async e => {
-    const button = e.target.closest('button[value=anonymous]');
-    if (!button || button.disabled) return;
-    e.preventDefault();
-    const form = button.form;
-    if (form.reportValidity() && await confirmAction(anonymousPost, 'post') && !button.disabled) {
-      form.requestSubmit(button);
-    }
   });
 }
 

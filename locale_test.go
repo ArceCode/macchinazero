@@ -22,7 +22,7 @@ func TestSiteLanguage(t *testing.T) {
 	must(t, err)
 	check := func(l string) {
 		t.Helper()
-		for _, path := range []string{"/", "/new", "/comments", "/about", "/miniere", "/miniere/leaderboard", "/sw.js"} {
+		for _, path := range []string{"/", "/new", "/comments", "/about", "/sw.js"} {
 			w := getPage(t, other, path, 200, nil)
 			if w.Header().Get("Content-Language") != l || path != "/sw.js" && !strings.Contains(w.Body.String(), `<html lang="`+l+`"`) {
 				t.Fatalf("expected %s on %s", l, path)
@@ -210,34 +210,8 @@ func TestLanguageSurfaces(t *testing.T) {
 	check("/search?q=author:writer", 200, "it", "Save", "1 commento")
 	check("/u/writer?show=stories", 200, "it", "Post di writer", "Mostra tutto", "Save")
 	check("/u/writer?show=comments", 200, "it", "Commenti di writer", "Page not found.")
-	check("/about", 200, "it", `href="/miniere/leaderboard"`, "Solo i fondatori della Home possono unire post di community diverse", "La classifica di Miniere", "Trivella e Meteore si sbloccano", "160 caratteri ciascuno",
-		"Hai 45 secondi per sparare", "un compagno online gioca al tuo posto", "tre dei tuoi turni di fila mentre sei offline")
-	check("/privacy", 200, "it", "24 dicembre 2026", "lo storico delle partite online", "gli ultimi 100 messaggi")
-	game := check("/miniere", 200, "it", "Come si gioca", "Allenati con la CPU", "miniere.js?v=", "&amp;lang=it",
-		"un anello bianco evidenzia il tuo avatar", "Un anello blu indica dove puoi agganciarti", "Hai 45 secondi per sparare",
-		`aria-label="Teletrasporto"`, "Ogni squadra può usare il portale una sola volta per partita.",
-		`aria-label="Classifica"`, "Morte improvvisa.", "Attacchi aerei.", "Trascina di lato per camminare",
-		`aria-label="Apri la chat della partita"`, `placeholder="Scrivi a tutti"`, "Il conto alla rovescia indica quanto manca")
-	check("/miniere/leaderboard", 200, "it", "Classifica di Miniere", "Come funziona l’Elo", "Qui compariranno i primi minatori")
-	_, err = db.do("ZADD", db.prefix+"miniere:1:elo", 1216, "writer")
-	must(t, err)
-	check("/miniere/leaderboard", 200, "it", `aria-label="Vittorie">V`, `aria-label="Pareggi">P`, `aria-label="Sconfitte">S`, `href="/u/writer"`, "<td>1216</td>")
-	module := check("/static/miniere.js?lang=it", 200, "it", "Tocca a te", "Il tempo del turno continua a scorrere.", "Disponibile dal quarto round", "Inverti la direzione di arrivo delle meteore",
-		"Teletrasporto in corso", "Tocca Vai", "Scegli una sporgenza libera.",
-		"Mostra le squadre", "Unisciti a una partita o creane una", "Tempo scaduto. Ora tocca a %s.")
-	check("/static/miniere.js", 200, "en", "Your turn", "The turn clock keeps running.", "Available in round 4", "Reverse meteor approach", "Space to teleport")
-	chat := regexp.MustCompile(`miniere-chat\.js\?v=[0-9]+&lang=it`).FindString(module)
-	if chat == "" || !strings.Contains(game, strings.ReplaceAll(chat, "&", "&amp;")) {
-		t.Fatal("Miniere must preload the same localized chat module it imports")
-	}
-	check("/static/"+chat, 200, "it", "Bozza salvata", "La chat si cancella tra", "Aspetta qualche secondo.", " (tu)")
-	check("/static/miniere-chat.js", 200, "en", "Draft kept", "Auto-delete in", "Wait a few seconds.", " (you)")
-	if got := italian.problem("Send a single line of up to 160 characters."); got != "Scrivi su una sola riga, fino a 160 caratteri." {
-		t.Fatal(got)
-	}
-	if got := italian.problem("Air strikes unlock in round 4."); got != "Gli attacchi aerei si sbloccano al quarto round." {
-		t.Fatal(got)
-	}
+	check("/about", 200, "it", "Solo i fondatori della Home possono unire post di community diverse")
+	check("/privacy", 200, "it", "24 dicembre 2026")
 	check("/item/999999", 404, "it", "Pagina non trovata.")
 	if got := italian.problem("Not enough streetcred."); got != "Non hai abbastanza streetcred." {
 		t.Fatal(got)
@@ -289,7 +263,7 @@ func TestItalianDuplicateDraft(t *testing.T) {
 	q.lang, q.CSRF = italian, token()
 	q.r = httptest.NewRequest("POST", "/submit", nil)
 	must(t, q.post("/submit", url.Values{
-		"title": {"A different title"}, "url": {link}, "text": {"Save"}, "byline": {"anonymous"},
+		"title": {"A different title"}, "url": {link}, "text": {"Save"}, "byline": {"named"},
 	}))
 	cookies := q.w.(*httptest.ResponseRecorder).Result().Cookies()
 	if len(cookies) != 1 {
@@ -300,8 +274,8 @@ func TestItalianDuplicateDraft(t *testing.T) {
 	q.w = httptest.NewRecorder()
 	must(t, q.read(story.Permalink()))
 	body := q.w.(*httptest.ResponseRecorder).Body.String()
-	for _, want := range []string{"Questo link è già stato pubblicato qui.", "Pubblica a parte in forma anonima",
-		"Usa il mio nome utente", "Commenta come elena", "The original", ">Save</textarea>"} {
+	for _, want := range []string{"Questo link è già stato pubblicato qui.", "Pubblica a parte come elena",
+		"The original", ">Save</textarea>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q in duplicate discussion", want)
 		}

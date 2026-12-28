@@ -205,7 +205,7 @@ func TestPostingCommunity(t *testing.T) {
 	for suffix, destination := range map[string]string{"": "Home", "?sub=home": "/home", "?sub=music": "/music"} {
 		body := getPage(t, q.app, "/submit"+suffix, 200, session).Body.String()
 		if strings.Contains(body, `name="sub"`) || !strings.Contains(body, "Submit to "+destination+"</h1>") ||
-			!strings.Contains(body, `action="/submit`+suffix+`"`) || !strings.Contains(body, `name="byline" value="anonymous"`) ||
+			!strings.Contains(body, `action="/submit`+suffix+`"`) || strings.Contains(body, `value="anonymous"`) ||
 			strings.Contains(body, "/pass") {
 			t.Fatalf("incorrect posting form for %s", destination)
 		}
@@ -213,23 +213,19 @@ func TestPostingCommunity(t *testing.T) {
 		if !strings.Contains(guest, `name="next" value="/submit`+suffix+`"`) || strings.Contains(guest, `name="byline"`) {
 			t.Fatal("expected login with the community destination")
 		}
-		anon := getPage(t, q.app, "/anonymous"+suffix, 200, session).Body.String()
-		if strings.Contains(anon, `name="sub"`) || !strings.Contains(anon, `action="/anonymous`+suffix+`"`) {
-			t.Fatal("incorrect anonymous destination")
-		}
+		getPage(t, q.app, "/anonymous"+suffix, 404, session)
 	}
 	getPage(t, q.app, "/submit?sub=admin", 404, session)
-	getPage(t, q.app, "/anonymous?sub=unknown", 404, nil)
 	getPage(t, q.app, "/submit?sub=music&sub=home", 400, session)
 
 	form := url.Values{"byline": {"named"}, "title": {"New music"}, "text": {"Hello"}}
 	q.r = httptest.NewRequest("POST", "/submit?sub=missing", nil)
-	refused(t, q.submit(form, false))
+	refused(t, q.submit(form))
 	q.r = httptest.NewRequest("POST", "/submit?sub=music", nil)
 	form.Set("sub", "home")
-	refused(t, q.submit(form, false))
+	refused(t, q.submit(form))
 	form.Del("sub")
-	must(t, q.submit(form, false))
+	must(t, q.submit(form))
 	balance(t, s, "elena", q.User.Balance-4)
 	thread := getPage(t, q.app, q.w.Header().Get("Location"), 200, nil).Body.String()
 	if !strings.Contains(thread, `href="/submit?sub=music"`) || !strings.Contains(thread, `href="/s/music?show=comments"`) {
@@ -341,24 +337,6 @@ func TestCommunityComments(t *testing.T) {
 	must(t, err)
 	if user.Comments() != 1 {
 		t.Fatalf("profile still counts comments in a removed discussion: %d", user.Comments())
-	}
-}
-
-func TestAnonymousPostingCommunity(t *testing.T) {
-	s, now, _ := moderatorFixture(t)
-	q := authorRequest(t, s, "elena", now)
-	form := url.Values{"byline": {"anonymous"}, "title": {"Notes"}, "text": {"Hello"}}
-	q.r = httptest.NewRequest("POST", "/submit?sub=unknown", nil)
-	refused(t, q.post("/submit", form))
-	balance(t, s, "elena", q.User.Balance)
-	q.r = httptest.NewRequest("POST", "/submit?sub=music", nil)
-	must(t, q.post("/submit", form))
-	balance(t, s, "elena", q.User.Balance-12)
-	checkSpent(t, s, "elena", 0, false)
-	readRSS(t, q.app, "/rss", 0)
-	feed := getPage(t, q.app, "/s/music/rss", 200, nil).Body.String()
-	if !strings.Contains(feed, "<dc:creator>anonymous-") || strings.Contains(feed, "elena") {
-		t.Fatal("expected only an anonymous byline in the community feed")
 	}
 }
 
