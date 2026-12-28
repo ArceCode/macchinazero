@@ -4,8 +4,8 @@
 linguistico e consegna le bozze al sito. Quelle che un moderatore approva escono
 in Home, con il link alla fonte. Serve Python 3.11 o successivo, senza altri pacchetti.
 
-Al modello arrivano solo il titolo e un estratto dell'articolo, al massimo 1.500
-caratteri. Sul sito non finiscono né il testo integrale né le foto.
+Al modello arrivano solo titolo, indirizzo, date e un estratto dell'articolo, al
+massimo 1.500 caratteri. Sul sito non finiscono né il testo integrale né le foto.
 
 ## Prima volta
 
@@ -33,8 +33,8 @@ fondatori del sito, come `operator`, e gli admin che nominano. Dopo l'accesso un
 avviso in alto dice quante notizie aspettano, e il link resta in fondo a ogni pagina.
 
 Ogni bozza ha i pulsanti Pubblica e Scarta, e Modifica per correggere il testo.
-Un riquadro segnala numeri che non compaiono nell'estratto della fonte: controllali
-prima di pubblicare. Le bozze scartate si possono ripristinare in fondo alla
+Un riquadro segnala i numeri che non compaiono nell'estratto della fonte e le date
+future che la fonte cita e la bozza no: controllali prima di pubblicare. Le bozze scartate si possono ripristinare in fondo alla
 pagina. Se due moderatori scelgono insieme, vale la prima scelta.
 
 `raccogli` consegna le bozze e legge le decisioni prese sul sito, quindi `stato` è

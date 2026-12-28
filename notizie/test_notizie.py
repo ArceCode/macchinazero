@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -276,6 +277,25 @@ feed = "{self.base}/feed"
         self.assertEqual([(r["link_only"], r["summary"]) for r in self.ricevute() if "source" in r][-1],
                          (True, "Leggi l’articolo su Prova."))
         self.assertEqual([r["summary"] for r in self.ricevute() if "source" not in r], ["Leggi l’articolo su Prova."])
+
+    def test_date_future(self):
+        ora = n.calendar.timegm((2026, 12, 28, 12, 0, 0))
+        art = {"fonte": "F", "url": "https://a.example/1", "titolo": "Nuove colonnine in autostrada", "data": ora - n.GIORNO,
+               "estratto": "Le 8 colonnine entrano in funzione l'11 gennaio, dopo i lavori iniziati il 3 novembre."}
+        with unittest.mock.patch.object(n.time, "time", lambda: ora):
+            def avviso(riassunto, **campi):
+                return n.controlla(json.dumps({**BUONA, "riassunto": riassunto}), {**art, **campi})["avviso"]
+            self.assertIn("11 gennaio", avviso("Sono attive nuove colonnine."))
+            self.assertNotIn("novembre", avviso("Sono attive nuove colonnine."))
+            self.assertEqual(avviso("Le colonnine apriranno l'11 gennaio."), "")
+            self.assertIn("11 gennaio", avviso("Sono attive.", estratto="They open on January 11th, 2027."))
+            for passata in ("Aperte dall'11 gennaio 2026.", "Aperte dal 20 dicembre.", "Servono 3 settimane.", "Il 31 febbraio."):
+                self.assertEqual(avviso("Sono attive.", estratto=passata), "")
+            n.chiedi(self.cfg(), "segreta", art, [])
+            n.chiedi(self.cfg(), "segreta", {**art, "data": None}, [])
+        uno, due = [json.loads(r[1]["messages"][0]["content"]) for r in self.richieste]
+        self.assertEqual((uno["oggi"], uno["pubblicato"]), ("2026-12-28 (lunedì)", "2026-12-27 (domenica)"))
+        self.assertEqual(due["pubblicato"], "sconosciuta")
 
     def test_decisioni_del_sito(self):
         self.feed = rss([(f"T{i} 12", f"https://a.example/{i}", "Testo", time.time()) for i in range(6)])
