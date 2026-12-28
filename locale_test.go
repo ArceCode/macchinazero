@@ -187,7 +187,7 @@ func TestLanguageSurfaces(t *testing.T) {
 		}
 		return body
 	}
-	home := check("/", 200, "it", `lang="it"`, `property="og:locale" content="it_IT"`, `"inLanguage":"it"`, "Viaggi in elettrico e cicloturismo: notizie, resoconti e discussioni.", `&amp;lang=it`, "Recenti")
+	home := check("/", 200, "it", `lang="it"`, `property="og:locale" content="it_IT"`, `"inLanguage":"it"`, "Viaggi in elettrico, in bici e a piedi: notizie, resoconti e discussioni.", `&amp;lang=it`, "Recenti")
 	// Both pickers use the rendered labels for the current theme and its tooltip.
 	for _, label := range []string{`aria-label="Tema"`, "Sistema</button>", "Chiaro</button>", "Scuro</button>"} {
 		if strings.Count(home, label) != 2 {

@@ -1,6 +1,6 @@
 # Guide
 
-A link, trip report and discussion site about electric travel and cycle touring,
+A link, trip report and discussion site about travel by electric vehicle, by bike, on foot and by other means,
 based on [Macchina Zero](https://github.com/antirez/macchinazero).
 Go serves HTML and embeds all assets, templates and Redis scripts in one binary.
 Redis is the only database. Redigo is the only non-standard Go runtime dependency.
@@ -99,7 +99,7 @@ during a run, when the daily limit is used up and when no script is waiting.
 
 ## Themes, zones and trip reports
 
-Stories can have a theme (`elettrico`, `bici`) and a zone (an Italian region,
+Stories can have a theme (`elettrico`, `bici`, `piedi`, `altri-mezzi`) and a zone (an Italian region,
 all of Italy or Europe). The lists are in `topics.go`. Add a theme there and its
 `theme.*` text in both locale files. `/tema/bici` lists one theme and
 `/resoconti` lists the trip reports, newest first.

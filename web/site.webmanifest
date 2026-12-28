@@ -2,7 +2,7 @@
   "id": "/",
   "name": "{site}",
   "short_name": "{site}",
-  "description": "Electric travel and cycle touring: news, trip reports and discussion.",
+  "description": "Travel by electric vehicle, by bike and on foot: news, trip reports and discussion.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

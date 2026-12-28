@@ -76,6 +76,13 @@ feed = "https://www.gov.uk/search/news-and-communications.atom?keywords=%22elect
 giorni = 30
 credito = "Contains public sector information licensed under the Open Government Licence v3.0 (nationalarchives.gov.uk/doc/open-government-licence/version/3). Testo tradotto e riassunto."
 
+# Governo britannico, solo le notizie sui sentieri a lunga percorrenza.
+[[fonti]]
+nome = "GOV.UK sentieri"
+feed = "https://www.gov.uk/search/news-and-communications.atom?keywords=%22national+trail%22+walkers&order=updated-newest"
+giorni = 30
+credito = "Contains public sector information licensed under the Open Government Licence v3.0 (nationalarchives.gov.uk/doc/open-government-licence/version/3). Testo tradotto e riassunto."
+
 # --- Nessuna regola sul riuso trovata: quindi solo titolo e link ---
 [[fonti]]
 nome = "Vaielettrico"

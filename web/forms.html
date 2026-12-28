@@ -310,6 +310,7 @@
     {{with .Trip}}
     <label>{{t "story_form.title"}}<input name="title" maxlength="140" required value="{{.Title}}" placeholder="{{t "trip.title_hint"}}"></label>
     {{template "topic-pickers" $}}
+    <small>{{t "trip.theme_hint"}}</small>
     <label>{{t "trip.route"}}<input name="route" maxlength="200" required value="{{.Route}}" placeholder="{{t "trip.route_hint"}}"></label>
     <div class="topic-pickers">
       <label>{{t "trip.distance"}} (km)<input name="distance" inputmode="numeric" pattern="[1-9][0-9]{0,5}" maxlength="6" required value="{{.Distance}}"></label>

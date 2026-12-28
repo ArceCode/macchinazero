@@ -1,6 +1,6 @@
 # Sito Viaggi (provisional name)
 
-A link, trip report and discussion site about electric travel and cycle touring.
+A link, trip report and discussion site about travel by electric vehicle, by bike, on foot and by other means.
 It is based on [Macchina Zero](https://github.com/antirez/macchinazero) by
 Salvatore Sanfilippo, released under the [MIT license](LICENSE).
 

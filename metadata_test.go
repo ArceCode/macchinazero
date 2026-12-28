@@ -150,7 +150,7 @@ func TestHomeSearchSnippet(t *testing.T) {
 	home := getPage(t, a, "/", 200, nil).Body.String()
 	for _, want := range []string{
 		`<title>Top · ` + siteName + `</title>`,
-		`name="description" content="Electric travel and cycle touring: news, trip reports and discussion."`,
+		`name="description" content="Travel by electric vehicle, by bike and on foot: news, trip reports and discussion."`,
 		`property="og:title" content="` + siteName + `"`,
 		`<div class="fresh just-posted" data-nosnippet>`,
 		`<div class="story-main" data-nosnippet>`,

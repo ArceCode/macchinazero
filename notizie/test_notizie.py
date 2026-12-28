@@ -123,9 +123,10 @@ feed = "{self.base}/feed"
 
     def test_elenchi_uguali_al_sito(self):
         go = (Path(__file__).resolve().parent.parent / "topics.go").read_text()
-        for nome, valori in (("themes", n.TEMI), ("zones", n.ZONE)):
-            blocco = re.search(r"var %s = \[\]string\{(.*?)\}" % nome, go, re.S)[1]
-            self.assertEqual(re.findall(r'"([^"]+)"', blocco), valori)
+        temi, zone = (re.findall(r'"([^"]+)"', re.search(r"var %s = \[\]string\{(.*?)\}" % nome, go, re.S)[1])
+                      for nome in ("themes", "zones"))
+        self.assertEqual(temi, n.TEMI + ["altri-mezzi"])
+        self.assertEqual(zone, n.ZONE)
 
     def test_configurazione_consegnata(self):
         cfg = n.Impostazioni(Path(__file__).with_name("notizie.toml"))

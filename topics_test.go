@@ -198,6 +198,8 @@ func TestTopicSearch(t *testing.T) {
 		{content: content{Title: "Ciclovia adriatica"}, topics: topics{Theme: "bici", Zone: "puglia"}},
 		{content: content{Title: "Colonnine sul Garda"}, topics: topics{Theme: "elettrico", Zone: "veneto"}},
 		{content: content{Title: "Garda in tre giorni"}, topics: topics{Theme: "bici", Zone: "veneto", Trip: true}},
+		{content: content{Title: "Sentiero del lago"}, topics: topics{Theme: "piedi"}},
+		{content: content{Title: "In battello sul lago"}, topics: topics{Theme: "altri-mezzi"}},
 	} {
 		_, err := s.insert(it, "writer", "", "", now)
 		must(t, err)
@@ -226,6 +228,9 @@ func TestTopicSearch(t *testing.T) {
 	check("/search?q=garda+garda", "Garda in tre giorni", "Colonnine sul Garda", "Ciclovia del Garda aperta")
 	check("/search?q=garda+author:writer+zona:puglia")
 	check("/tema/elettrico", "Colonnine sul Garda")
+	check("/tema/piedi", "Sentiero del lago")
+	check("/tema/altri-mezzi", "In battello sul lago")
+	check("/search?q=lago+tema:altri-mezzi", "In battello sul lago")
 	check("/resoconti", "Garda in tre giorni")
 	getPage(t, a, "/tema/barche", 404, nil)
 	getPage(t, a, "/search?q=tema:barche", 400, nil)

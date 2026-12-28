@@ -92,7 +92,7 @@ d'uso. Verifica del 28/12/2026:
 | EuroVelo | elenco delle notizie | [Testi riproducibili citando la fonte](https://en.eurovelo.com/terms-and-conditions), foto escluse |
 | Commissione europea, trasporti | feed | [CC BY 4.0](https://commission.europa.eu/legal-notice_en), indicando le modifiche |
 | ECF, federazione europea dei ciclisti | elenco delle notizie | [Riproduzione permessa citando la fonte](https://www.ecf.com/en/-legal-statement/) |
-| GOV.UK, solo ricarica elettrica | feed di una ricerca | [Open Government Licence v3.0](https://www.gov.uk/help/terms-conditions), con la formula di citazione. Permette anche modifiche e uso commerciale |
+| GOV.UK, solo ricarica elettrica e sentieri | feed di due ricerche | [Open Government Licence v3.0](https://www.gov.uk/help/terms-conditions), con la formula di citazione. Permette anche modifiche e uso commerciale |
 
 Il credito richiesto si aggiunge da solo in fondo al riassunto.
 
@@ -132,6 +132,10 @@ scegliere la notizia. Un titolo uguale all'originale viene rifiutato.
 | Commissione europea, clima | CC BY 4.0 | Quasi solo mercato delle emissioni e conferenze |
 | weeklyOSM | CC0 | Rassegna per chi disegna le mappe, non notizie di viaggio |
 | Statens vegvesen (Norvegia) | Testi citando la fonte | Quasi solo cantieri locali, in norvegese |
+
+**Cercate per i viaggi a piedi e non aggiunte:** Provincia di Trento, turismo (quasi solo sci e
+sport), itinerari culturali del Consiglio d'Europa (riunioni e cerimonie), associazione europea
+degli escursionisti e Regione Lazio (nessuna regola sul riuso trovata).
 
 **Da verificare meglio:** Ministero del Turismo (la frase sulla licenza parla di "dati", e il
 feed riporta anche articoli di giornale), ministero francese dell'ecologia (note legali non

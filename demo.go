@@ -39,9 +39,11 @@ func (s *store) seed() error {
 		{"La nuova ciclovia del Garda apre altri dieci chilometri", "https://example.org/ciclovia-garda", "", "", 128, 73, topics{"bici", "veneto", false}},
 		{"Colonnine in autostrada: quante sono e dove", "https://example.org/colonnine-autostrada", "", "", 94, 49, topics{"elettrico", "italia", false}},
 		{"Roma-Palermo con un’elettrica da 50 kWh", "", "", "**Percorso:** Roma – Napoli – Villa San Giovanni – Palermo\n\n**Distanza:** 930 km\n\n**Giorni:** 2\n\n## Soste\nCassino, 25 minuti. Lagonegro, 40 minuti. Villa San Giovanni, 30 minuti prima del traghetto.\n\n## Costi\nRicariche 74 euro, traghetto 42 euro.\n\n## Problemi\nUna colonnina fuori servizio a Lagonegro.", 76, 116, topics{"elettrico", "sicilia", true}},
+		{"La Via degli Dei a piedi, da Bologna a Firenze", "", "", "**Percorso:** Bologna – Monzuno – Passo della Futa – Fiesole – Firenze\n\n**Distanza:** 130 km\n\n**Giorni:** 5\n\n## Soste\nMonzuno, Madonna dei Fornelli, Monte di Fò, San Piero a Sieve.\n\n## Costi\nAlloggi 180 euro, pasti 120 euro.\n\n## Problemi\nPoca acqua sul tratto della Futa: meglio partire con due litri.", 48, 96, topics{"piedi", "toscana", true}},
 		{"La mappa ufficiale delle ciclovie turistiche", "https://example.org/mappa-ciclovie", "", "", 57, 38, topics{"bici", "italia", false}},
 		{"Dove andate questo fine settimana?", "", "", "Percorsi, idee a metà e gite finite male sono tutti benvenuti.", 63, 147, topics{"", "", false}},
 		{"Bici in treno: le regole regione per regione", "https://example.org/bici-treno", "cicloturismo", "", 87, 312, topics{"bici", "italia", false}},
+		{"Da Napoli a Palermo in nave di notte: com’è andata", "https://example.org/nave-notte", "", "", 31, 118, topics{"altri-mezzi", "sicilia", false}},
 		{"Come leggere una curva di ricarica", "https://example.org/curva-ricarica", "", "", 42, 105, topics{"elettrico", "", false}},
 		{"La Via Francigena in gravel, tappa per tappa", "https://example.org/francigena-gravel", "gravel", "", 39, 133, topics{"bici", "toscana", false}},
 		{"Traghetti e auto elettriche: cosa chiedono le compagnie", "https://example.org/traghetti", "elettriche", "", 34, 122, topics{"elettrico", "sardegna", false}},
@@ -72,7 +74,7 @@ func (s *store) seed() error {
 		story, reply int
 	}
 	var events []event
-	counts := []int{12, 7, 9, 3, 11, 6, 4, 2, 5, 0, 1, 3, 0, 1, 0}
+	counts := []int{12, 7, 9, 5, 3, 11, 6, 2, 4, 2, 5, 0, 1, 3, 0, 1, 0}
 	for i, story := range stories {
 		ts := now - int64(story.ago*60)
 		for j := 0; j <= counts[i]; j++ {

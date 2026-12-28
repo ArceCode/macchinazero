@@ -10,7 +10,7 @@ import (
 // Stories can carry one theme and one zone. Both come from these fixed lists
 // and stay unchanged after publication, like the community and the URL.
 // Add a theme here and its label to both catalogs as "theme.<code>".
-var themes = []string{"elettrico", "bici"}
+var themes = []string{"elettrico", "bici", "piedi", "altri-mezzi"}
 
 var zones = []string{
 	"abruzzo", "basilicata", "calabria", "campania", "emilia-romagna", "friuli-venezia-giulia", "lazio",
