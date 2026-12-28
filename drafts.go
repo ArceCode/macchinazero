@@ -171,7 +171,7 @@ func (p *page) draftPage(args url.Values, n int64) error {
 	}
 	p.View, p.Title = "drafts", p.lang.text("title.drafts")
 	switch done := args.Get("done"); done {
-	case "published", "rejected", "restored", "duplicate", "limit":
+	case "published", "rejected", "restored", "duplicate", "limit", "requested":
 		p.Message, p.Mode = p.lang.text("drafts.done_"+done), done
 		if done == "published" {
 			p.DraftStory = number(args.Get("id"))
@@ -200,6 +200,9 @@ func (p *page) draftPage(args url.Values, n int64) error {
 	if n > 1 {
 		return nil
 	}
+	if p.Collection, err = p.collection(p.Now); err != nil {
+		return err
+	}
 	if ids, err = redis.Int64s(p.do("ZREVRANGE", p.prefix+"drafts-rejected", 0, draftRejected-1)); err != nil {
 		return err
 	}
@@ -210,6 +213,9 @@ func (p *page) draftPage(args url.Values, n int64) error {
 func (q *request) decideDraft(f url.Values) error {
 	if !q.User.HomeModerator() {
 		return missing()
+	}
+	if f.Get("action") == "collect" {
+		return q.requestCollection()
 	}
 	id, err := parseID(f.Get("id"))
 	if err != nil {

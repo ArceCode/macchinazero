@@ -45,6 +45,7 @@ type page struct {
 	Drafts         []*draft
 	Rejected       []*draft
 	PendingDrafts  int
+	Collection     *collection
 	DraftStory     int64 // Published by the previous request.
 	RequestCount   int
 	Counts         accountStats

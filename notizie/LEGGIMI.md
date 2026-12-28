@@ -30,7 +30,7 @@ tornano al `raccogli` successivo.
 
 Le bozze sono sul sito, nella pagina `/bozze`. La vede solo chi modera la Home: i
 fondatori del sito, come `operator`, e gli admin che nominano. Dopo l'accesso un
-avviso in alto dice quante notizie aspettano, e il link resta in fondo a ogni pagina.
+avviso in alto dice quante notizie aspettano. Il link è anche nella pagina Account.
 
 Ogni bozza ha i pulsanti Pubblica e Scarta, e Modifica per correggere il testo.
 Un riquadro segnala i numeri che non compaiono nell'estratto della fonte e le date
@@ -53,16 +53,23 @@ Dopo aver cambiato il filtro puoi far rivalutare gli scarti dell'AI ancora nei f
 
 ## Farlo girare da solo
 
-I file in `systemd/` raccolgono le notizie ogni tre ore, dalle 7 alle 22. Controlla
-prima il percorso e `REDIS_URL` nel file `.service`.
+I file in `systemd/` raccolgono le notizie ogni tre ore, dalle 7 alle 22, e tengono
+acceso `notizie.py ascolta`, che serve al pulsante Raccogli notizie di `/bozze`.
+Controlla prima il percorso e `REDIS_URL` nei due file `.service`.
+
+Il pulsante lascia solo una richiesta: il sito non avvia programmi e non conosce la
+chiave API. Lo script la vede entro due secondi e raccoglie. La pagina mostra se una
+raccolta è in corso, com'è andata l'ultima e quante analisi restano per oggi. Due
+raccolte non si sovrappongono mai, neanche con quella automatica, e quelle a mano
+contano nello stesso `max_analisi_al_giorno`.
 
     mkdir -p ~/.config/systemd/user
     cp systemd/* ~/.config/systemd/user/
     systemctl --user daemon-reload
-    systemctl --user enable --now notizie-raccogli.timer
+    systemctl --user enable --now notizie-raccogli.timer notizie-ascolta.service
     loginctl enable-linger
 
-Per vedere che cosa ha fatto: `journalctl --user -u notizie-raccogli` e
+Per vedere che cosa ha fatto: `journalctl --user -u notizie-raccogli -u notizie-ascolta` e
 `python3 notizie.py stato`, che stima anche la spesa degli ultimi 30 giorni.
 
 ## Limiti

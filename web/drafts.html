@@ -6,6 +6,28 @@
   </div>
   {{if .Message}}<p class="notice" role="status">{{.Message}}{{if .DraftStory}} <a href="/item/{{.DraftStory}}">{{t "drafts.open_story"}}</a>{{end}}</p>{{end}}
   <p>{{t "drafts.intro"}}</p>
+  {{with .Collection}}
+  <div class="review-item collection">
+    <div>
+      {{if .Running}}<p><strong>{{t "collection.running"}}</strong> {{t "collection.started"}} {{age $.Now .Started}}.{{if .Total}} {{t "collection.progress" .Checked .Total}}{{end}}</p>
+      {{else if .Requested}}<p><strong>{{t "collection.requested"}}</strong></p>
+      {{else if .Interrupted}}<p>{{t "collection.interrupted"}}</p>
+      {{else if eq .State "done"}}<p>{{t "collection.last"}} <span title="{{date .Updated}}">{{age $.Now .Updated}}</span>. {{t "collection.result" .Drafts .Discarded}}</p>
+      {{else if eq .State "failed"}}<p><strong>{{t "collection.failed"}}</strong> <span title="{{date .Updated}}">{{age $.Now .Updated}}</span>.</p>
+      {{else}}<p>{{t "collection.none"}}</p>{{end}}
+      {{if not .Running}}{{with .Message}}<p class="notice">{{.}}</p>{{end}}{{end}}
+      {{if .Limit}}<p><small>{{t "collection.used" .UsedToday .Limit}}{{if .Exhausted}} {{t "collection.exhausted"}}{{end}}</small></p>{{end}}
+      {{if not (or .Listening .Running .Requested)}}<p><small>{{t "collection.offline"}}</small></p>{{end}}
+    </div>
+    <form method="post" action="/bozze" class="check">
+      {{template "csrf" $}}
+      <div class="review-actions">
+        <button name="action" value="collect"{{if not .Ready}} disabled{{end}}>{{t "collection.start"}}</button>
+        {{if or .Running .Requested}}<a href="/bozze">{{t "collection.refresh"}}</a>{{end}}
+      </div>
+    </form>
+  </div>
+  {{end}}
   {{range .Drafts}}
     <article class="review-item" id="d{{.ID}}">
       <div>

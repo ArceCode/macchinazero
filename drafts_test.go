@@ -63,6 +63,10 @@ func TestDrafts(t *testing.T) {
 	}
 	for _, name := range []string{"alice", "elena"} { // alice founded a community.
 		q, cookie := session(name)
+		if strings.Contains(getPage(t, q.app, "/account", 200, cookie).Body.String(), `"/bozze"`) {
+			t.Fatalf("%s can see the account link", name)
+		}
+		refused(t, q.post("/bozze", url.Values{"action": {"collect"}}))
 		getPage(t, q.app, "/bozze", 404, cookie)
 		if strings.Contains(getPage(t, q.app, "/", 200, cookie).Body.String(), `"/bozze"`) {
 			t.Fatalf("%s can see the link", name)
@@ -75,6 +79,9 @@ func TestDrafts(t *testing.T) {
 	getPage(t, q.app, "/bozze", 303, nil)
 	if !strings.Contains(getPage(t, q.app, "/", 200, cookie).Body.String(), "3 news items to approve") {
 		t.Fatal("missing alert")
+	}
+	if !strings.Contains(getPage(t, q.app, "/account", 200, cookie).Body.String(), `<a href="/bozze">News to approve (3)</a>`) {
+		t.Fatal("missing account link")
 	}
 	doc := getPage(t, q.app, "/bozze", 200, cookie).Body.String()
 	for _, want := range []string{"Check &lt;b&gt;12&lt;/b&gt;", "CC BY 4.0.", `href="https://example.org/2"`, `name="version" value="1"`} {
@@ -193,4 +200,66 @@ func TestDraftRaceAndLimit(t *testing.T) {
 	draftRun(t, s, draftLine("4", `,"expires":`+num(time.Now().Unix()+3600)))
 	q.Now = time.Now().Unix() + 3600
 	refused(t, q.post("/bozze", draftForm("4", "1", "publish")))
+}
+
+func TestCollection(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	q := authorRequest(t, s, "operator", now)
+	collect := url.Values{"action": {"collect"}}
+	await := func(at int64) string {
+		t.Helper()
+		state, err := s.run(collectionScript, "await", at, collectionStale)
+		must(t, err)
+		return state
+	}
+	report := func(at int64, json string) {
+		t.Helper()
+		must(t, s.reportCollection(strings.NewReader(json), at))
+	}
+	info := func(at int64) *collection {
+		t.Helper()
+		c, err := s.collection(at)
+		must(t, err)
+		return c
+	}
+	if c := info(now); c.Ready() || c.Running() || c.Interrupted() || c.Exhausted() {
+		t.Fatalf("%+v", c)
+	}
+	refused(t, q.post("/bozze", collect)) // Nobody is listening.
+	if await(now) != "wait" || !info(now).Ready() {
+		t.Fatal("not ready")
+	}
+	must(t, q.post("/bozze", collect))
+	refused(t, q.post("/bozze", collect))
+	if await(now) != "start" || await(now) != "wait" || !info(now).Running() {
+		t.Fatal("a request must start exactly one run")
+	}
+	refused(t, q.post("/bozze", collect))
+	// A scheduled run reports in the same way, and covers a request.
+	report(now, `{"state":"running","started":1,"checked":2,"total":5}`)
+	_, err := s.do("SET", s.prefix+"collection-request", now)
+	must(t, err)
+	if await(now) != "wait" || info(now).Requested {
+		t.Fatal("overlapping run")
+	}
+	if c := info(now + collectionStale); c.Running() || !c.Interrupted() || c.Total != 5 {
+		t.Fatalf("%+v", c)
+	}
+	report(now, `{"state":"done","drafts":2,"used":60,"limit":60,"resets":`+num(now+100)+`,"message":"Down: <b>"}`)
+	refused(t, q.post("/bozze", collect))
+	if c := info(now); !c.Exhausted() || c.Ready() || c.Drafts != 2 || c.Total != 0 {
+		t.Fatalf("%+v", c)
+	}
+	if c := info(now + 100); c.Exhausted() || c.UsedToday() != 0 || !c.Ready() {
+		t.Fatalf("%+v", c)
+	}
+	q.Now = now + 100
+	must(t, q.post("/bozze", collect))
+	for _, bad := range []string{"", "{}", `{"state":"running","command":"x"}`, `{"state":"done","message":"` + strings.Repeat("x", 501) + `"}`} {
+		if s.reportCollection(strings.NewReader(bad), now) == nil {
+			t.Errorf("accepted %.40q", bad)
+		}
+	}
+	_, err = s.run(collectionScript, "request", now, collectionStale, "alice")
+	refused(t, err)
 }

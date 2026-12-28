@@ -952,6 +952,9 @@ footer .theme-picker>div {inset:auto auto 100% 0}
 .review .pager {padding-inline:0}
 .drafts .check details {margin:0}
 .drafts .check label {display:block;margin-top:12px}
+.collection p {margin:0 0 8px}
+.collection .review-actions {margin:0}
+.collection button:disabled {opacity:.5;cursor:default}
 @media(max-width:760px) {
   .review-item,.review-option {grid-template-columns:minmax(0,1fr);gap:12px}
   .review-item .check {padding:12px 14px}

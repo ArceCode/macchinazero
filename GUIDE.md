@@ -75,7 +75,7 @@ choose and summarize, and queues the result for approval. See
 
 queues links instead of publishing them. Home founders and Home admins publish,
 edit or reject them at `/bozze`. They see a notice in the header and a link in
-the footer. Community moderators and members can't open the page.
+Account. Community moderators and members can't open the page.
 
 Each line has the fields above, a required `source` name and the optional fields
 
@@ -89,6 +89,13 @@ The answer is `pending`, `published` (with `id` and `path`), `rejected`, `expire
 again at any time to learn what was decided. The site remembers a decision for
 30 days after the deadline. Publishing follows the same rules as `-publish`,
 including the 20 posts in 24 hours.
+
+The page has a button to collect news now. It only stores a request in Redis for
+one minute. The script waits for it with `./macchinazero -await-collection`, which
+exits when a moderator asks, and describes each run with one JSON object on the
+input of `./macchinazero -report-collection`. The fields are in `collection.go`.
+A run with no report for five minutes counts as interrupted. The button is off
+during a run, when the daily limit is used up and when no script is waiting.
 
 ## Themes, zones and trip reports
 

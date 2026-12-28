@@ -1,0 +1,14 @@
+[Unit]
+Description=Aspetta il pulsante Raccogli notizie del sito
+
+[Service]
+# Cambia il percorso se il codice non è in ~/macchinazero.
+WorkingDirectory=%h/macchinazero/notizie
+# Lo stesso indirizzo Redis usato dal sito.
+Environment=REDIS_URL=redis://127.0.0.1:6379
+ExecStart=/usr/bin/python3 notizie.py ascolta
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -93,7 +93,16 @@ Zone ammesse: """ + ", ".join(ZONE) + "."
 
 
 class Errore(Exception):
-    """Problema da mostrare all'utente senza traccia tecnica."""
+    """Problema da mostrare all'utente senza traccia tecnica. Il dettaglio può
+    contenere percorsi o risposte del fornitore: resta fuori dal sito."""
+
+    def __init__(self, testo_, dettaglio=""):
+        super().__init__(f"{testo_} {dettaglio}".strip())
+        self.breve = testo_
+
+
+class Occupato(Errore):
+    """Un'altra esecuzione sta già facendo lo stesso lavoro."""
 
 
 class ErroreTemporaneo(Errore):
@@ -104,7 +113,8 @@ class ErroreTemporaneo(Errore):
 
 class Impostazioni:
     def __init__(self, percorso):
-        self.cartella = Path(percorso).resolve().parent
+        self.percorso = Path(percorso).resolve()
+        self.cartella = self.percorso.parent
         try:
             with open(percorso, "rb") as f:
                 dati = tomllib.load(f)
@@ -203,7 +213,7 @@ def blocco(cfg, nome):
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise Errore("Un'altra esecuzione è già in corso")
+            raise Occupato("Un'altra esecuzione è già in corso")
         yield
 
 
@@ -418,10 +428,10 @@ def chiedi(cfg, chiave, articolo, gia, modello=None):
     except urllib.error.HTTPError as e:
         dettaglio = pulisci(e.read(2000).decode("utf-8", "replace")).replace(chiave, "[chiave]")[:300]
         if e.code == 429 or e.code >= 500:
-            raise ErroreTemporaneo(f"il modello risponde {e.code}: {dettaglio}")
-        raise Errore(f"Il modello rifiuta la richiesta ({e.code}). Controlla chiave, credito e nome del modello. {dettaglio}")
+            raise ErroreTemporaneo(f"il modello risponde {e.code}", dettaglio)
+        raise Errore(f"Il modello rifiuta la richiesta ({e.code}). Controlla chiave, credito e nome del modello.", dettaglio)
     except (OSError, ValueError) as e:
-        raise ErroreTemporaneo(f"modello non raggiungibile ({getattr(e, 'reason', e)})")
+        raise ErroreTemporaneo("modello non raggiungibile", f"({getattr(e, 'reason', e)})")
     uso = dati.get("usage") or {}
     ingresso = uso.get("prompt_tokens", uso.get("input_tokens", 0)) or 0
     uscita = uso.get("completion_tokens", uso.get("output_tokens", 0)) or 0
@@ -551,14 +561,15 @@ def controlla(grezzo, articolo):
 
 # -------------------------------------------------------------------- Raccolta
 
-def nuovi_articoli(cfg, db, ora):
-    """Articoli recenti mai visti, a turno tra le fonti."""
+def nuovi_articoli(cfg, db, ora, guaste):
+    """Articoli recenti mai visti, a turno tra le fonti. Annota le fonti guaste."""
     code, visti = [], set()
     for fonte in cfg.fonti:
         try:
             articoli = leggi_fonte(fonte)
         except Errore as e:
             print(f"{fonte['nome']}: {e}", file=sys.stderr)
+            guaste.append(fonte["nome"])
             continue
         coda = []
         for a in articoli:
@@ -586,59 +597,102 @@ def togli_riassunti(cfg, db):
                        (rimando(f["nome"]), f["nome"]))
 
 
+class Resoconto:
+    """Racconta al sito come va la raccolta. Se il sito non risponde si va avanti."""
+
+    def __init__(self, cfg, db):
+        self.cfg, self.db, self.note = cfg, db, []
+        self.dati = {"started": int(time.time()), "checked": 0, "total": 0, "drafts": 0, "discarded": 0}
+
+    def manda(self, stato, **dati):
+        self.dati.update(dati)
+        fatte = self.db.execute("SELECT richieste FROM consumi WHERE giorno=?", (oggi(),)).fetchone()
+        domani = datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=1), datetime.time())
+        riga = {**self.dati, "state": stato, "used": fatte[0] if fatte else 0, "limit": self.cfg.max_analisi,
+                "resets": int(domani.timestamp()), "message": pulisci(" ".join(self.note))[:500]}
+        try:
+            p = subprocess.run(self.cfg.comando + ["-report-collection"], input=json.dumps(riga), capture_output=True,
+                               text=True, timeout=20)
+            errore = pulisci(p.stderr)[-300:] if p.returncode else ""
+        except (OSError, subprocess.TimeoutExpired) as e:
+            errore = str(e)
+        if errore:
+            print(f"Non riesco ad aggiornare lo stato sul sito: {errore}", file=sys.stderr)
+
+
 def raccogli(cfg):
+    with blocco(cfg, "raccolta"):
+        db = apri_archivio(cfg.archivio)
+        resoconto = Resoconto(cfg, db)
+        resoconto.manda("running")
+        try:
+            raccogli_ora(cfg, db, resoconto)
+        except BaseException as e:
+            resoconto.note.append(e.breve if isinstance(e, Errore) else "Errore inatteso: i dettagli sono nel registro del computer.")
+            resoconto.manda("failed")
+            raise
+        resoconto.manda("done")
+
+
+def raccogli_ora(cfg, db, resoconto):
     if not cfg.modello:
         raise Errore("Manca il nome del modello in notizie.toml")
-    chiave = cfg.chiave()
-    with blocco(cfg, "raccolta"):
-        db, ora = apri_archivio(cfg.archivio), int(time.time())
-        db.execute("DELETE FROM tentativi WHERE quando<?", (ora - 30 * GIORNO,))
-        togli_riassunti(cfg, db)
-        bozze = scarti = 0
-        for n, a in enumerate(nuovi_articoli(cfg, db, ora)):
-            fatte = db.execute("SELECT richieste FROM consumi WHERE giorno=?", (oggi(),)).fetchone()
-            if fatte and fatte[0] >= cfg.max_analisi:
-                print(f"Raggiunto il limite di {cfg.max_analisi} analisi al giorno, riprendo domani")
-                break
-            if n:
-                time.sleep(cfg.pausa)
-            gia = [r[0] for r in db.execute(
-                """SELECT titolo FROM articoli WHERE stato IN ('bozza','approvata','pubblicata','scartata')
-                   AND titolo<>'' AND creato>? ORDER BY id DESC LIMIT 40""", (ora - 10 * GIORNO,))]
-            # Si conta prima di chiamare: anche una risposta persa può costare.
-            registra_consumo(db, 1, 0, 0)
-            try:
-                grezzo, ingresso, uscita, _ = chiedi(cfg, chiave, a, gia)
-            except ErroreTemporaneo as e:
-                print(f"Mi fermo qui, riprovo al prossimo giro: {e}", file=sys.stderr)
-                break
-            registra_consumo(db, 0, ingresso, uscita)
-            try:
-                r = controlla(grezzo, a)
-            except ValueError as e:
-                db.execute("""INSERT INTO tentativi VALUES (?,1,?) ON CONFLICT(chiave)
-                    DO UPDATE SET numero=numero+1, quando=excluded.quando""", (a["chiave"], ora))
-                volte = db.execute("SELECT numero FROM tentativi WHERE chiave=?", (a["chiave"],)).fetchone()[0]
-                if volte < MAX_TENTATIVI:
-                    continue
-                r = {"pubblica": False, "motivo": str(e)}
-            if r["pubblica"]:
-                # Senza approvazione, una bozza con un avviso aspetta comunque un moderatore.
-                stato = "bozza" if cfg.approvazione or r["avviso"] else "approvata"
-                bozze += 1
-            else:
-                stato = "scartata_ai"
-                scarti += 1
-            db.execute("""INSERT INTO articoli (chiave,url,fonte,originale,creato,stato,motivo,titolo,riassunto,tema,zona,avviso,credito)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                       (a["chiave"], a["url"], a["fonte"], a["titolo"], ora, stato, r["motivo"], r.get("titolo", ""),
-                        r.get("riassunto", ""), r.get("tema", ""), r.get("zona", ""), r.get("avviso", ""), a["credito"]))
-        print(f"{bozze} notizie scelte, {scarti} scartate")
-        consegna(cfg, db)
-        pubblica(cfg, db)
-        attesa = db.execute("SELECT COUNT(*) FROM articoli WHERE stato='bozza'").fetchone()[0]
-        if attesa:
-            print(f"{attesa} da approvare sul sito, nella pagina /bozze")
+    chiave, guaste = cfg.chiave(), []
+    ora = int(time.time())
+    db.execute("DELETE FROM tentativi WHERE quando<?", (ora - 30 * GIORNO,))
+    togli_riassunti(cfg, db)
+    bozze = scarti = 0
+    fila = nuovi_articoli(cfg, db, ora, guaste)
+    if guaste:
+        resoconto.note.append("Fonti che non rispondono: " + ", ".join(guaste) + ".")
+    for n, a in enumerate(fila):
+        resoconto.manda("running", checked=n, total=len(fila), drafts=bozze, discarded=scarti)
+        fatte = db.execute("SELECT richieste FROM consumi WHERE giorno=?", (oggi(),)).fetchone()
+        if fatte and fatte[0] >= cfg.max_analisi:
+            print(f"Raggiunto il limite di {cfg.max_analisi} analisi al giorno, riprendo domani")
+            resoconto.note.append(f"Articoli rimandati per il limite giornaliero: {len(fila) - n}.")
+            break
+        if n:
+            time.sleep(cfg.pausa)
+        gia = [r[0] for r in db.execute(
+            """SELECT titolo FROM articoli WHERE stato IN ('bozza','approvata','pubblicata','scartata')
+               AND titolo<>'' AND creato>? ORDER BY id DESC LIMIT 40""", (ora - 10 * GIORNO,))]
+        # Si conta prima di chiamare: anche una risposta persa può costare.
+        registra_consumo(db, 1, 0, 0)
+        try:
+            grezzo, ingresso, uscita, _ = chiedi(cfg, chiave, a, gia)
+        except ErroreTemporaneo as e:
+            print(f"Mi fermo qui, riprovo al prossimo giro: {e}", file=sys.stderr)
+            resoconto.note.append(f"Interrotta, {e.breve}. Gli altri articoli al prossimo giro.")
+            break
+        registra_consumo(db, 0, ingresso, uscita)
+        try:
+            r = controlla(grezzo, a)
+        except ValueError as e:
+            db.execute("""INSERT INTO tentativi VALUES (?,1,?) ON CONFLICT(chiave)
+                DO UPDATE SET numero=numero+1, quando=excluded.quando""", (a["chiave"], ora))
+            volte = db.execute("SELECT numero FROM tentativi WHERE chiave=?", (a["chiave"],)).fetchone()[0]
+            if volte < MAX_TENTATIVI:
+                continue
+            r = {"pubblica": False, "motivo": str(e)}
+        if r["pubblica"]:
+            # Senza approvazione, una bozza con un avviso aspetta comunque un moderatore.
+            stato = "bozza" if cfg.approvazione or r["avviso"] else "approvata"
+            bozze += 1
+        else:
+            stato = "scartata_ai"
+            scarti += 1
+        db.execute("""INSERT INTO articoli (chiave,url,fonte,originale,creato,stato,motivo,titolo,riassunto,tema,zona,avviso,credito)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   (a["chiave"], a["url"], a["fonte"], a["titolo"], ora, stato, r["motivo"], r.get("titolo", ""),
+                    r.get("riassunto", ""), r.get("tema", ""), r.get("zona", ""), r.get("avviso", ""), a["credito"]))
+    print(f"{bozze} notizie scelte, {scarti} scartate")
+    resoconto.dati.update(drafts=bozze, discarded=scarti)
+    consegna(cfg, db)
+    pubblica(cfg, db)
+    attesa = db.execute("SELECT COUNT(*) FROM articoli WHERE stato='bozza'").fetchone()[0]
+    if attesa:
+        print(f"{attesa} da approvare sul sito, nella pagina /bozze")
 
 
 # --------------------------------------------------------------- Pubblicazione
@@ -654,7 +708,7 @@ def passa_al_sito(cfg, opzione, righe):
     try:
         p = subprocess.run(cfg.comando + [opzione, cfg.bot], input=ingresso, capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise Errore(f"Non riesco a usare il sito: {e}")
+        raise Errore("Non riesco a usare il sito.", str(e))
     return [json.loads(r) for r in p.stdout.splitlines()], pulisci(p.stderr)[-300:] if p.returncode else ""
 
 
@@ -680,7 +734,7 @@ def consegna(cfg, db):
         if any(e["status"] == "full" for e in esiti):
             print("La pagina delle bozze è piena: le altre aspettano il prossimo giro", file=sys.stderr)
         if errore:
-            raise Errore("Il sito non ha accettato le bozze: " + errore)
+            raise Errore("Il sito non ha accettato le bozze.", errore)
 
 
 def pubblica(cfg, db):
@@ -703,7 +757,7 @@ def pubblica(cfg, db):
         if conta:
             print(f"{conta} pubblicate sul sito")
         if errore:
-            raise Errore("Il sito non ha accettato le notizie: " + errore)
+            raise Errore("Il sito non ha accettato le notizie.", errore)
 
 
 # --------------------------------------------------------- Pagina di confronto
@@ -799,6 +853,26 @@ def cmd_confronta(cfg):
     print(f"Apri {uscita}")
 
 
+def cmd_ascolta(cfg):
+    """Aspetta che un moderatore prema Raccogli notizie sul sito, poi raccoglie."""
+    print("In ascolto delle richieste dal sito", flush=True)
+    while True:
+        try:
+            p = subprocess.run(cfg.comando + ["-await-collection"], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        except OSError as e:
+            raise Errore("Non riesco a usare il sito.", str(e))
+        if p.returncode:
+            print(f"Il sito non risponde, riprovo tra poco: {pulisci(p.stderr)[-300:]}", file=sys.stderr, flush=True)
+            time.sleep(10)
+            continue
+        try:
+            # Rilegge le impostazioni, così le modifiche valgono senza riavviare.
+            raccogli(Impostazioni(cfg.percorso))
+        except Errore as e:  # Se è in corso quella automatica, la richiesta è già soddisfatta.
+            print(e, file=sys.stderr)
+        sys.stdout.flush()
+
+
 def cmd_riesamina(cfg, fonte):
     """Dimentica gli scarti dell'AI, così il prossimo giro li valuta di nuovo.
     Tornano solo gli articoli ancora nel feed e abbastanza recenti."""
@@ -830,14 +904,17 @@ def cmd_stato(cfg):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Notizie automatiche dai feed RSS")
     p.add_argument("--config", default=str(Path(__file__).resolve().parent / "notizie.toml"))
-    p.add_argument("comando", choices=["fonti", "chiave", "confronta", "raccogli", "stato", "scarti", "riesamina"])
+    p.add_argument("comando", choices=["fonti", "chiave", "confronta", "raccogli", "ascolta", "stato", "scarti", "riesamina"])
     p.add_argument("--fonte", default="", help="solo per riesamina: nome della fonte")
     a = p.parse_args(argv)
     try:
         cfg = Impostazioni(a.config)
-        {"fonti": cmd_fonti, "chiave": cmd_chiave, "confronta": cmd_confronta, "raccogli": raccogli,
+        {"fonti": cmd_fonti, "chiave": cmd_chiave, "confronta": cmd_confronta, "raccogli": raccogli, "ascolta": cmd_ascolta,
          "stato": cmd_stato, "scarti": cmd_scarti,
          "riesamina": lambda c: cmd_riesamina(c, a.fonte)}[a.comando](cfg)
+    except Occupato as e:
+        print(e, file=sys.stderr)
+        return 0 if a.comando == "raccogli" else 1  # Raccoglie già l'altra esecuzione.
     except Errore as e:
         print(e, file=sys.stderr)
         return 1

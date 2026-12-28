@@ -102,6 +102,7 @@
     <div class="panel-links">
       <a href="/cards">{{t "cards.moderate_users"}}</a>
       <a href="{{.ReviewURL}}">{{t "account.review_reports"}}{{with .PendingReviews}} ({{.}}){{end}}</a>
+      {{if .User.HomeModerator}}<a href="/bozze">{{t "title.drafts"}}{{with .PendingDrafts}} ({{.}}){{end}}</a>{{end}}
       <a href="/admins{{if not .User.HomeModerator}}?sub={{index .User.Moderates 0}}{{end}}">{{t "account.admins"}}</a>
       {{if .User.Mod}}<a href="/founders">{{t "account.home_founders"}}</a>{{end}}
     </div>

@@ -231,7 +231,6 @@
     {{if and .User (not .CurrentSub)}}<a href="/admins">{{t "footer.admins"}}</a>{{end}}
     <a href="{{.ScopedURL "/modlog"}}">{{t "footer.moderation_log"}}</a>
     {{if and .CurrentSub (.User.FounderOf .CurrentSub)}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} {{t "footer.founders"}}</a>{{end}}
-    {{if .User.HomeModerator}}<a href="/bozze">{{t "footer.drafts"}}</a>{{end}}
     {{if .User.CanModerate ""}}<a href="/server">{{t "footer.server_info"}}</a>{{end}}
   </div>
   <div class="rss-links">

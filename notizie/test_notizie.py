@@ -25,6 +25,10 @@ limite = Path(__file__).with_name('limite').exists()
 esiti = Path(__file__).with_name('esiti')
 esiti = json.loads(esiti.read_text()) if esiti.exists() else {}
 bozze = '-draft' in sys.argv
+if '-report-collection' in sys.argv:
+    with open(Path(__file__).with_name('rapporti'), 'a') as f:
+        f.write(sys.stdin.read() + chr(10))
+    sys.exit()
 with open(Path(__file__).with_name('ricevute'), 'a') as f:
     for riga in sys.stdin:
         p = json.loads(riga)
@@ -300,6 +304,60 @@ feed = "{self.base}/feed"
         uno, due = [json.loads(r[1]["messages"][0]["content"]) for r in self.richieste]
         self.assertEqual((uno["oggi"], uno["pubblicato"]), ("2026-12-28 (lunedì)", "2026-12-27 (domenica)"))
         self.assertEqual(due["pubblicato"], "sconosciuta")
+
+    def rapporti(self):
+        return [json.loads(r) for r in (self.dir / "rapporti").read_text().splitlines()]
+
+    def test_stato_della_raccolta(self):
+        self.feed = rss([(f"T{i} 12", f"https://a.example/{i}", "Testo", time.time()) for i in range(3)])
+        self.risposte = [BUONA, {"pubblica": False, "motivo": "no"}]
+        cfg = self.cfg(tetto=2)
+        cfg.fonti.append({"nome": "Rotta", "feed": "http://127.0.0.1:1/"})
+        self.raccogli(cfg)
+        r = self.rapporti()
+        self.assertEqual([x["state"] for x in r], ["running"] * 4 + ["done"])
+        self.assertEqual([(x["checked"], x["total"]) for x in r[1:4]], [(0, 3), (1, 3), (2, 3)])
+        self.assertEqual((r[-1]["drafts"], r[-1]["discarded"], r[-1]["used"], r[-1]["limit"]), (1, 1, 2, 2))
+        self.assertIn("Rotta", r[-1]["message"])
+        self.assertIn("limite giornaliero: 1", r[-1]["message"])
+        self.assertTrue(time.time() < r[-1]["resets"] <= time.time() + 25 * 3600)
+        self.assertNotIn("segreta", json.dumps(r))
+
+    def test_raccolta_fallita_senza_dettagli(self):
+        self.codice = 401
+        with self.assertRaisesRegex(n.Errore, "content"):  # La risposta del fornitore resta nel registro.
+            self.raccogli(self.cfg())
+        r = self.rapporti()[-1]
+        self.assertEqual(r["state"], "failed")
+        self.assertNotIn("content", r["message"])
+        self.assertIn("401", r["message"])
+
+    def test_raccolte_non_sovrapposte(self):
+        cfg = self.cfg()
+        with n.blocco(cfg, "raccolta"), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(n.Occupato):
+                n.raccogli(cfg)
+            self.assertEqual(n.main(["--config", str(cfg.percorso), "raccogli"]), 0)
+        self.assertFalse((self.dir / "rapporti").exists())
+        self.assertEqual(self.richieste, [])
+
+    def test_ascolta(self):
+        cfg = self.cfg()
+        volte = []
+
+        def finto(comando, **k):
+            if comando[-1] != "-await-collection":
+                return vero(comando, **k)
+            volte.append(comando)
+            if len(volte) == 3:
+                raise KeyboardInterrupt
+            return n.subprocess.CompletedProcess(comando, 1 if len(volte) == 1 else 0, "", "giù")
+        vero = n.subprocess.run
+        with unittest.mock.patch.object(n.subprocess, "run", finto), unittest.mock.patch.object(n.time, "sleep"), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(KeyboardInterrupt):
+            n.cmd_ascolta(cfg)
+        self.assertEqual([r["stato"] for r in self.righe(cfg)], ["bozza"])
 
     def test_decisioni_del_sito(self):
         self.feed = rss([(f"T{i} 12", f"https://a.example/{i}", "Testo", time.time()) for i in range(6)])

@@ -112,6 +112,8 @@ func main() {
 	bot := flag.String("bot", "", "create the account for automatic posts, then exit")
 	auto := flag.String("publish", "", "publish links as this bot from JSON lines on stdin, then exit")
 	drafts := flag.String("draft", "", "queue links for the moderators to approve as this bot from JSON lines on stdin, then exit")
+	await := flag.Bool("await-collection", false, "wait until a moderator asks to collect news, then exit")
+	report := flag.Bool("report-collection", false, "record the progress of a news collection from JSON on stdin, then exit")
 	demo := flag.Bool("demo", false, "serve example content in a separate Redis namespace on loopback")
 	required := flag.Int("backers", defaultBackers, "additional paid votes needed to open a proposed community")
 	reports := flag.Int("reports", defaultReports, "distinct reports needed to queue a story or comment for moderators")
@@ -163,7 +165,7 @@ func main() {
 		return
 	}
 	// Founder creation can precede the first server start with -lang.
-	if *lang != "" || *founder == "" && *bot == "" && *auto == "" && *drafts == "" {
+	if *lang != "" || *founder == "" && *bot == "" && *auto == "" && *drafts == "" && !*await && !*report {
 		initial := locale(*lang)
 		if initial == "" {
 			initial = english
@@ -199,6 +201,18 @@ func main() {
 
 	if *drafts != "" {
 		if err := db.addDrafts(strings.ToLower(*drafts), os.Stdin, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *await || *report {
+		if *await {
+			err = db.awaitCollection()
+		} else {
+			err = db.reportCollection(os.Stdin, time.Now().Unix())
+		}
+		if err != nil {
 			log.Fatal(err)
 		}
 		return
