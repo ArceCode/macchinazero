@@ -297,7 +297,7 @@
     </select></label>
     <label>{{t "topics.zone"}}<select name="zone"{{if .Trip}} required{{end}}>
       <option value="">{{if .Trip}}{{t "topics.choose"}}{{else}}{{t "topics.none"}}{{end}}</option>
-      {{range .Zones}}<option value="{{.}}"{{if eq . $chosen.Zone}} selected{{end}}>{{zone .}}</option>{{end}}
+      {{range .ZoneGroups}}<optgroup label="{{.Label}}">{{range .Zones}}<option value="{{.}}"{{if eq . $chosen.Zone}} selected{{end}}>{{zone .}}</option>{{end}}</optgroup>{{end}}
     </select></label>
   </div>
 {{end}}

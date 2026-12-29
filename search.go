@@ -53,7 +53,7 @@ func searchKeys(query string) ([]string, error) {
 				add("theme:" + value)
 				continue
 			case "zona":
-				if !listed(zones, value) {
+				if !knownZone(value) {
 					return nil, bad("Choose a zone from the list.")
 				}
 				add("zone:" + value)

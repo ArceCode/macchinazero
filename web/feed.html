@@ -16,7 +16,7 @@
       <summary>{{t "topics.filters"}}</summary>
       <div>
         <select name="theme" aria-label="{{t "topics.theme"}}"><option value="">{{t "topics.any_theme"}}</option>{{range .Themes}}<option value="{{.}}">{{theme .}}</option>{{end}}</select>
-        <select name="zone" aria-label="{{t "topics.zone"}}"><option value="">{{t "topics.any_zone"}}</option>{{range .Zones}}<option value="{{.}}">{{zone .}}</option>{{end}}</select>
+        <select name="zone" aria-label="{{t "topics.zone"}}"><option value="">{{t "topics.any_zone"}}</option>{{range .ZoneGroups}}<optgroup label="{{.Label}}">{{range .Zones}}<option value="{{.}}">{{zone .}}</option>{{end}}</optgroup>{{end}}</select>
         <label><input type="checkbox" name="kind" value="resoconto"> {{t "topics.only_trips"}}</label>
       </div>
     </details>

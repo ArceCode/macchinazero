@@ -152,6 +152,17 @@ func TestTripReport(t *testing.T) {
 	if !strings.Contains(getPage(t, q.app, "/resoconti", 200, cookie).Body.String(), "Rome to Palermo") {
 		t.Fatal("report missing from its list")
 	}
+	// Every zone in the menu can be published and searched.
+	form := getPage(t, q.app, "/resoconto", 200, cookie).Body.String()
+	for _, zone := range append(append([]string{}, zones...), otherContinents...) {
+		if !strings.Contains(form, `<option value="`+zone+`">`) || strings.Contains(form, ">zone."+zone) {
+			t.Errorf("%s missing from the form", zone)
+		}
+		if err := (topics{Zone: zone}).check(); err != nil {
+			t.Errorf("%s: %v", zone, err)
+		}
+		getPage(t, q.app, "/search?q=zona:"+zone, 200, cookie)
+	}
 	news := &item{content: content{Title: "News", Text: "Text"}}
 	_, err = s.insert(news, "writer", "", "", now)
 	must(t, err)
@@ -200,6 +211,7 @@ func TestTopicSearch(t *testing.T) {
 		{content: content{Title: "Garda in tre giorni"}, topics: topics{Theme: "bici", Zone: "veneto", Trip: true}},
 		{content: content{Title: "Sentiero del lago"}, topics: topics{Theme: "piedi"}},
 		{content: content{Title: "In battello sul lago"}, topics: topics{Theme: "altri-mezzi"}},
+		{content: content{Title: "Giappone in treno"}, topics: topics{Theme: "altri-mezzi", Zone: "asia", Trip: true}},
 	} {
 		_, err := s.insert(it, "writer", "", "", now)
 		must(t, err)
@@ -229,9 +241,10 @@ func TestTopicSearch(t *testing.T) {
 	check("/search?q=garda+author:writer+zona:puglia")
 	check("/tema/elettrico", "Colonnine sul Garda")
 	check("/tema/piedi", "Sentiero del lago")
-	check("/tema/altri-mezzi", "In battello sul lago")
+	check("/search?q=&zone=asia&theme=", "Giappone in treno")
+	check("/tema/altri-mezzi", "Giappone in treno", "In battello sul lago")
 	check("/search?q=lago+tema:altri-mezzi", "In battello sul lago")
-	check("/resoconti", "Garda in tre giorni")
+	check("/resoconti", "Giappone in treno", "Garda in tre giorni")
 	getPage(t, a, "/tema/barche", 404, nil)
 	getPage(t, a, "/search?q=tema:barche", 400, nil)
 	getPage(t, a, "/search?q=tipo:altro", 400, nil)

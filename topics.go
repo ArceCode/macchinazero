@@ -18,6 +18,9 @@ var zones = []string{
 	"trentino-alto-adige", "umbria", "valle-d-aosta", "veneto", "italia", "europa",
 }
 
+// The news script never uses these zones: they are for what people post.
+var otherContinents = []string{"africa", "nord-america", "sud-america", "antartide", "asia", "oceania"}
+
 type topics struct {
 	Theme, Zone string
 	Trip        bool
@@ -32,11 +35,15 @@ func listed(list []string, code string) bool {
 	return false
 }
 
+func knownZone(code string) bool {
+	return listed(zones, code) || listed(otherContinents, code)
+}
+
 func (t topics) check() error {
 	if t.Theme != "" && !listed(themes, t.Theme) {
 		return bad("Choose a theme from the list.")
 	}
-	if t.Zone != "" && !listed(zones, t.Zone) {
+	if t.Zone != "" && !knownZone(t.Zone) {
 		return bad("Choose a zone from the list.")
 	}
 	return nil
@@ -51,7 +58,20 @@ func (l locale) theme(code string) string { return l.text("theme." + code) }
 func (l locale) zone(code string) string  { return l.text("zone." + code) }
 
 func (p *page) Themes() []string { return themes }
-func (p *page) Zones() []string  { return zones }
+
+type zoneGroup struct {
+	Label string
+	Zones []string
+}
+
+// Menus list the Italian zones first, then the continents from Europe on.
+func (p *page) ZoneGroups() []zoneGroup {
+	europe := len(zones) - 1
+	return []zoneGroup{
+		{p.lang.text("topics.italy"), zones[:europe]},
+		{p.lang.text("topics.continents"), append(zones[europe:len(zones):len(zones)], otherContinents...)},
+	}
+}
 
 // Keep the reader's choice when a form comes back with a message.
 func (p *page) Topics() topics {

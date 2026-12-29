@@ -100,7 +100,7 @@ during a run, when the daily limit is used up and when no script is waiting.
 ## Themes, zones and trip reports
 
 Stories can have a theme (`elettrico`, `bici`, `piedi`, `altri-mezzi`) and a zone (an Italian region,
-all of Italy or Europe). The lists are in `topics.go`. Add a theme there and its
+all of Italy, Europe or another continent). The lists are in `topics.go`. Add a theme there and its
 `theme.*` text in both locale files. `/tema/bici` lists one theme and
 `/resoconti` lists the trip reports, newest first.
 
