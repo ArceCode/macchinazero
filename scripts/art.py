@@ -20,7 +20,7 @@ DAYLIGHT = {
     SKY: DAY, "1a4a4d": "b0dff0", "22595a": "bce5f1", "33706a": "cbebee", "5b8b74": "dcefe3",
     "97a77b": "eef1d3", "d9bd7c": "fbecbb", "ffcf83": "ffdf98",
     "8fb59a": "ffffff", "3b7a70": "86bf86", "245a53": "5fa564", NIGHT: "377a43",
-    "0a1b1b": "43544c", "8d8a5f": "f3e7b8", "1a4541": "c77b55", GOLD: "ffd34f", MINT: "1f9e78",
+    "0a1b1b": "43544c", "8d8a5f": "f3e7b8", "1a4541": "c77b55", GOLD: "ffd34f",
     "bfe6dd": "5b8fa3",
 }
 # The name lives in one place.
@@ -151,11 +151,18 @@ def scene(day=False, walker=299):
                              ".wwwwwwwwwwwwwwwwww.", "gwwwwwwwwwwwwwwwwwwr", "wwwwwwwwwwwwwwwwwwww",
                              "wwwkkkwwwwwwwwkkkwww", "..kkwkk......kkwkk..", "...kkk........kkk..."], paint)
     # The car is charging.
-    sprite(canvas, 368, 35, ["mmmmm", "mkkkm", "mkgkm", "mggkm", "mkggm", "mgkkm", "mkkkm",
-                             "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm"], paint)
+    charger = ["mmmmm", "mkkkm", "mkgkm", "mggkm", "mkggm", "mgkkm", "mkkkm",
+               "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm"]
+    sprite(canvas, 368, 35, charger, paint)
     canvas.rect(362, 45, 6, 1, GOLD)
     if day:
         canvas.rows = [[DAYLIGHT.get(color, color) for color in row] for row in canvas.rows]
+        # Green on green is hard to see. Draw a white charger with a dark edge.
+        sprite(canvas, 368, 35, charger, {"m": "ffffff", "k": "1f66c1", "g": "ffe066"})
+        canvas.rect(368, 34, 5, 1, "2b3b4a")
+        for x in (367, 373):
+            canvas.rect(x, 35, 1, 14, "2b3b4a")
+        canvas.dot(367, 45, DAYLIGHT[GOLD])
     paint = ({"s": "f5bd85", "r": "e2533c", "b": "2f5f8a"} if day else
              {"s": "ffcf83", "r": RED, "b": "bfe6dd"}) | {"g": GOLD, "w": LIGHT}
     sprite(canvas, walker, 37, ["...ss.............", "...ss.............", "..rrr.............",
