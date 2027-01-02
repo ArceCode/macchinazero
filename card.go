@@ -139,9 +139,9 @@ const (
 )
 
 var (
-	cream = color.RGBA{255, 248, 230, 255}
-	mint  = color.RGBA{139, 235, 187, 255}
-	gold  = color.RGBA{255, 219, 114, 255}
+	ink   = color.RGBA{29, 74, 51, 255}
+	green = color.RGBA{35, 105, 58, 255}
+	red   = color.RGBA{168, 51, 29, 255}
 )
 
 func (c card) ink(rgb color.RGBA) uint8 {
@@ -182,7 +182,7 @@ func (c card) label(s string) {
 		scale = 3
 		s = cardLines(s, 420/scale, 1)[0]
 	}
-	c.text(cardLeft+cardWidth-textWidth(s)*scale, 82-4*scale, scale, s, mint)
+	c.text(cardLeft+cardWidth-textWidth(s)*scale, 82-4*scale, scale, s, green)
 }
 
 // Leave room for accents and descenders even when both lines have them.
@@ -196,16 +196,16 @@ func (c card) block(title []string, scale int, detail []string, community bool) 
 	for _, line := range title {
 		x := cardLeft
 		if community {
-			c.text(x, y, scale, "/", mint)
+			c.text(x, y, scale, "/", green)
 			x += textWidth("/") * scale
 			line = strings.TrimPrefix(line, "/")
 		}
-		c.text(x, y, scale, line, cream)
+		c.text(x, y, scale, line, ink)
 		y += 12 * scale
 	}
 	y += 25 - 3*scale
 	for _, line := range detail {
-		c.text(cardLeft, y, detailScale, line, gold)
+		c.text(cardLeft, y, detailScale, line, red)
 		y += 12 * detailScale
 	}
 }
@@ -271,5 +271,5 @@ func (c card) profile(name, art string) {
 	}
 	const indent = 16*pixel + 48
 	scale := min(10, (cardWidth-indent)/textWidth(name))
-	c.text(cardLeft+indent, cardCenter-4*scale, scale, name, cream)
+	c.text(cardLeft+indent, cardCenter-4*scale, scale, name, ink)
 }

@@ -14,6 +14,15 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parents[1] / "web"
 NIGHT, SKY, GOLD, LIGHT = "0e2524", "143c40", "ffdb72", "fff8e6"
 RED, MINT = "f0705a", "7fe0b4"
+INK, ACCENT, DAY = "1d4a33", "c9452b", "a6daee"
+# Every color of the night scene that changes in the light theme.
+DAYLIGHT = {
+    SKY: DAY, "1a4a4d": "b0dff0", "22595a": "bce5f1", "33706a": "cbebee", "5b8b74": "dcefe3",
+    "97a77b": "eef1d3", "d9bd7c": "fbecbb", "ffcf83": "ffdf98",
+    "8fb59a": "ffffff", "3b7a70": "86bf86", "245a53": "5fa564", NIGHT: "377a43",
+    "0a1b1b": "43544c", "8d8a5f": "f3e7b8", "1a4541": "c77b55", GOLD: "ffd34f", MINT: "1f9e78",
+    "bfe6dd": "5b8fa3",
+}
 # The name lives in one place.
 NAME = re.search(r'siteName = "([^"]+)"', (WEB.parent / "brand.go").read_text())[1]
 
@@ -78,8 +87,12 @@ def turbine(canvas, x, y):
         canvas.dot(x + i, y + i // 2, LIGHT)
 
 
-def scene():
-    """Hills at dusk, with a road shared by a bicycle and an electric car."""
+def scene(day=False, walker=299):
+    """Hills with a road shared by a bicycle, a walker and an electric car.
+
+    Narrow headers hide the left half of the scene. Their version has the
+    walker at 379, past the car.
+    """
     canvas = Canvas(520, 52)
     rng = random.Random(64)
     canvas.rect(0, 0, 520, 52, SKY)
@@ -95,10 +108,12 @@ def scene():
     for _ in range(60):
         x, y = rng.randrange(520), rng.randrange(2, 17)
         if not (8 < x < 200 and y > 9):
-            canvas.dot(x, y, rng.choice(["3f7f7e", "6fa9a3", LIGHT]))
+            star = rng.choice(["3f7f7e", "6fa9a3", LIGHT])
+            if not day:
+                canvas.dot(x, y, star)
     for y in range(-8, 9):
         radius = round(math.sqrt(70 - y * y))
-        canvas.rect(428 - radius, 24 + y, radius * 2 + 1, 1, LIGHT if y < 3 else GOLD)
+        canvas.rect(428 - radius, 24 + y, radius * 2 + 1, 1, LIGHT if y < 3 and not day else GOLD)
     for x, y, width in [(262, 17, 22), (338, 12, 17), (384, 21, 26), (462, 15, 30)]:
         canvas.rect(x, y, width, 1, "8fb59a")
         canvas.rect(x + 3, y - 1, width // 2, 1, "8fb59a")
@@ -139,6 +154,14 @@ def scene():
     sprite(canvas, 368, 35, ["mmmmm", "mkkkm", "mkgkm", "mggkm", "mkggm", "mgkkm", "mkkkm",
                              "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm"], paint)
     canvas.rect(362, 45, 6, 1, GOLD)
+    if day:
+        canvas.rows = [[DAYLIGHT.get(color, color) for color in row] for row in canvas.rows]
+    paint = ({"s": "f5bd85", "r": "e2533c", "b": "2f5f8a"} if day else
+             {"s": "ffcf83", "r": RED, "b": "bfe6dd"}) | {"g": GOLD, "w": LIGHT}
+    sprite(canvas, walker, 37, ["...ss.............", "...ss.............", "..rrr.............",
+                                "..rrrr............", "..rrrsg...........", "..rrr..g..........",
+                                "..bbb...g.....ww..", "..bbbb...g....wwww", ".bb.bb....gg..ww..",
+                                ".bb..bb.w...ggww..", "bb...bb..wwwwwww..", "ww...ww..w.w.w.w.."], paint)
     return canvas
 
 
@@ -185,24 +208,25 @@ FONT = {
 }
 
 
-def logo():
-    """Draw the site name. The words after the first are gold."""
+def logo(day=False):
+    """Draw the site name. The words after the first have their own color."""
+    first, rest, under = (INK, ACCENT, "ffffff") if day else (LIGHT, GOLD, NIGHT)
     name = "".join(c for c in unicodedata.normalize("NFD", NAME.upper())
                    if unicodedata.category(c) != "Mn")
     width = sum(4 if c == " " else len(FONT[c].split()[0]) + 1 for c in name) - 1
     canvas = Canvas(width, 9)
     for shadow in (1, 0):
-        x, ink = 0, LIGHT
+        x, ink = 0, first
         for char in name:
             if char == " ":
                 x += 4
-                ink = GOLD
+                ink = rest
                 continue
             rows = FONT[char].split()
             for y, row in enumerate(rows):
                 for i, pixel in enumerate(row):
                     if pixel == "1":
-                        canvas.dot(x + i, y + shadow, NIGHT if shadow else ink)
+                        canvas.dot(x + i, y + shadow, under if shadow else ink)
             x += 1 + len(rows[0])
     return canvas
 
@@ -316,23 +340,21 @@ def icons():
 def social(sky):
     # A 400 x 210 scene at 3x gives a 1200 x 630 social image.
     bg = Canvas(400, 210)
-    rng = random.Random(256)
-    for y, color in [(0, "0c2021"), (16, NIGHT), (51, "102c2d"), (99, "113233"),
-                     (130, "123738"), (148, "13393c"), (157, SKY)]:
+    for y, color in [(0, "84c8e6"), (16, "8bcce8"), (51, "93d0ea"), (99, "9ad4ec"),
+                     (130, "a0d7ed"), (157, DAY)]:
         bg.rect(0, y, 400, 210, color)
         for x in range(y % 2, 400, 2):
             bg.dot(x, y - 1, color)
     for y, row in enumerate(sky.rows):
         bg.rows[y + 158] = row[-400:]
-    for _ in range(150):
-        x, y = rng.randrange(400), rng.randrange(158)
-        bg.dot(x, y, "2c5a59" if 25 < x < 375 else "6fa9a3")
+
+    def cloud(x, y, width):
+        bg.rect(x, y, width, 2, "ffffff")
+        bg.rect(x + 4, y - 2, width // 2, 2, "ffffff")
+
     background = [row[:] for row in bg.rows]
-    for x, y in [(15, 92), (382, 45), (122, 32), (320, 147), (54, 60), (260, 74),
-                 (364, 112), (89, 143), (177, 19), (312, 22)]:
-        bg.rect(x - 1, y, 3, 1, "5d9c98")
-        bg.rect(x, y - 1, 1, 3, "5d9c98")
-        bg.dot(x, y, LIGHT)
+    for x, y, width in [(38, 34, 34), (318, 22, 44), (352, 78, 26), (12, 84, 24), (70, 152, 30)]:
+        cloud(x, y, width)
 
     def paste(image, x, y, scale):
         for j, row in enumerate(image.rows):
@@ -340,17 +362,14 @@ def social(sky):
                 if pixel:
                     bg.rect(x + i * scale, y + j * scale, scale, scale, pixel)
 
-    name = logo()
+    name = logo(day=True)
     paste(mark(), 161, 21, 3)
     scale = min(4, 380 // name.width)
     paste(name, (400 - name.width * scale) // 2, 106, scale)
     yield "social.png", png(bg, 3)
     bg.rows = background
-    # Leave the lettering area free of bright stars.
-    for x, y in [(12, 88), (382, 46), (170, 8), (263, 28), (149, 154), (312, 153)]:
-        bg.rect(x - 1, y, 3, 1, "5d9c98")
-        bg.rect(x, y - 1, 1, 3, "5d9c98")
-        bg.dot(x, y, LIGHT)
+    # Leave the lettering area free of clouds.
+    cloud(66, 158, 30)
     paste(mark(), 22, 16, 1)
     paste(name, 55, 20, 2 if name.width <= 160 else 1)
     yield "card.png", png(bg)
@@ -360,8 +379,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare without writing")
     args = parser.parse_args()
-    sky = scene()
-    for name, data in [("sky.svg", sky.svg()), ("logo.svg", logo().svg()),
+    sky = scene(day=True)
+    for name, data in [("sky.svg", scene().svg()), ("sky-small.svg", scene(walker=379).svg()),
+                       ("sky-day.svg", sky.svg()),
+                       ("sky-day-small.svg", scene(day=True, walker=379).svg()),
+                       ("logo.svg", logo().svg()), ("logo-day.svg", logo(day=True).svg()),
                        ("mark.svg", mark().svg()), *icons(), *social(sky)]:
         path = WEB / name
         if args.check:

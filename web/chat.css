@@ -1,4 +1,4 @@
-:root {--hash:var(--active);--slate:#edf7f6;--rule:#cde0df;--react:#d3f2f1;--gold:#ab5200;--msg:#172828;--hint:#566d6c;--live:#039d6e;--accent:#275f5d;--hl:#d1f4f3;--stamp:#5d7170;--mono:'SFMono-Regular',Menlo,'Liberation Mono',monospace;--c0:#9f4257;--c1:#006e7c;--c2:#2a6462;--c3:#3268ae;--c4:#826000;--c5:#27773c;--c6:#834733;--c7:#22615f;--c8:#a4367d}
+:root {--hash:var(--active);--slate:#eff8f0;--rule:#cfe0d4;--react:#d6f0da;--gold:#ab5200;--msg:#172828;--hint:#566d6c;--live:#039d6e;--accent:#23693a;--hl:#d5f2d9;--stamp:#5d7170;--mono:'SFMono-Regular',Menlo,'Liberation Mono',monospace;--c0:#9f4257;--c1:#006e7c;--c2:#2a6462;--c3:#3268ae;--c4:#826000;--c5:#27773c;--c6:#834733;--c7:#22615f;--c8:#a4367d}
 :root[data-theme=dark]{--outer:#0a1212;--paper:#101e1d;--msg:#dff4f3;--hint:#9abebd;--stamp:#7ea8a7;--slate:#172827;--rule:#293f3f;--react:#203534;--live:#6ce8bc;--gold:#ffe181;--accent:#2fc9c4;--hl:#203433;--hash:#ffda69;--c0:#ff9ab3;--c1:#74e1d3;--c2:#30cbc6;--c3:#83c4ff;--c4:#ffda79;--c5:#bbdf76;--c6:#ffaf86;--c7:#30cdc7;--c8:#f2a0d8}
 :root{scrollbar-gutter:auto;overflow:hidden}
 /* The body already includes the phone's safe-area padding. Use the

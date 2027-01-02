@@ -275,7 +275,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
 		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "photos.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js",
-			"avatar.css", "site.css", "sky.svg", "logo.svg", "mark.svg", "reactions.svg", "coin.svg", "deleted.svg",
+			"avatar.css", "site.css", "sky.svg", "sky-small.svg", "sky-day.svg", "sky-day-small.svg", "logo.svg", "logo-day.svg", "mark.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
 			h.Set("Cache-Control", "public, max-age=3600")

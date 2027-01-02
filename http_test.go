@@ -622,10 +622,12 @@ func TestMasthead(t *testing.T) {
 	getPage(t, a, "/static/logo.svg", 200, nil)
 	getPage(t, a, "/static/mark.svg", 200, nil)
 	css := getPage(t, a, "/static/site.css", 200, nil).Body.String()
-	if !strings.Contains(css, "/static/sky.svg") {
-		t.Fatal("missing header artwork")
+	for _, name := range []string{"sky.svg", "sky-small.svg", "sky-day.svg", "sky-day-small.svg", "logo-day.svg"} {
+		if !strings.Contains(css, "/static/"+name) {
+			t.Fatal("missing header artwork", name)
+		}
+		getPage(t, a, "/static/"+name, 200, nil)
 	}
-	getPage(t, a, "/static/sky.svg", 200, nil)
 }
 
 func TestEarlyTheme(t *testing.T) {
@@ -640,7 +642,7 @@ func TestEarlyTheme(t *testing.T) {
 	}
 	for _, tag := range []string{
 		`<meta name="color-scheme" content="light dark">`,
-		`<meta name="theme-color" content="#dceae9" media="(prefers-color-scheme: light)">`,
+		`<meta name="theme-color" content="#e3f1f5" media="(prefers-color-scheme: light)">`,
 		`<meta name="theme-color" content="#101717" media="(prefers-color-scheme: dark)">`,
 	} {
 		if !strings.Contains(meta, tag) {
@@ -685,7 +687,7 @@ function page(saved, dark, {blocked, staticMedia} = {}) {
   if (staticMedia) delete media.addEventListener;
   if (dark === undefined) delete window.matchMedia;
   const root = {dataset:{}}, scheme = {content:"light dark"};
-  const color = {content:"#dceae9", media:"(prefers-color-scheme: light)", removeAttribute(name){delete this[name]}};
+  const color = {content:"#e3f1f5", media:"(prefers-color-scheme: light)", removeAttribute(name){delete this[name]}};
   const darkColor = {content:"#101717", remove(){this.removed=true}};
   const document = {documentElement:root, querySelector:()=>scheme, querySelectorAll:()=>[color,darkColor]};
   const localStorage = {
@@ -703,7 +705,7 @@ function page(saved, dark, {blocked, staticMedia} = {}) {
       assert.equal(scheme.content,resolved);
       assert.equal(color.media,undefined);
       assert.equal(darkColor.removed,true);
-      assert.equal(color.content,resolved==="dark"?"#101717":"#dceae9");
+      assert.equal(color.content,resolved==="dark"?"#101717":"#e3f1f5");
     },
     system(dark){media.matches=dark;media.change()},
     choose(mode){theme.select(mode);if(!blocked)assert.equal(saved,mode==="system"?null:mode)},
