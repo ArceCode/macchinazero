@@ -140,7 +140,7 @@ func (s *store) createFounder(name string) (string, error) {
 func reservedUsername(name string) bool {
 	switch strings.ReplaceAll(strings.ToLower(name), "_", "") {
 	case "admin", "admins", "administrator", "mod", "mods", "moderator", "moderators",
-		"staff", "support", siteSlug, "macchinazero", "macchinazeroapp", "macchinazerobot", "macchinazerohelp",
+		"staff", "support", siteSlug, siteSlug + "it", "macchinazero", "macchinazeroapp", "macchinazerobot", "macchinazerohelp",
 		"siteadmin", "sitemoderator", "root", "system", "official", "team", "webmaster", "helpdesk", "security":
 		return true
 	}

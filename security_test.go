@@ -78,7 +78,7 @@ func TestSignupPressure(t *testing.T) {
 	if gifts != 4 {
 		t.Fatal("incorrect number of gifts", gifts)
 	}
-	for _, name := range []string{"ADMIN", "Mo_derator", "staff", "support", "Macchina_Zero"} {
+	for _, name := range []string{"ADMIN", "Mo_derator", "staff", "support", "Macchina_Zero", siteSlug, siteSlug + "_it"} {
 		if !reservedUsername(name) {
 			t.Error("unreserved official name", name)
 		}

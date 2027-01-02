@@ -18,9 +18,10 @@ override to the page and browser theme color before the stylesheet loads.
 
 ## Name and artwork
 
-The name of the site is a placeholder. To change it
+The site is called Prossima Tappa. To change the name
 
-1. edit `siteName` and `siteSlug` in `brand.go`
+1. edit `siteName` and `siteSlug` in `brand.go`. The slug names downloaded files
+   and can't be taken as a username or community. Use only letters and digits
 2. run `python3 scripts/art.py`, which draws the name in the header, the social
    image and the card background
 3. rebuild with `make build`
@@ -113,7 +114,7 @@ instead of 14 days for discussions and 24 hours for edits. The same limits are i
 ### Photos in trip reports
 
 Set `MZ_PHOTOS` to a private directory that the server can write, for example
-`MZ_PHOTOS=/var/lib/sito-viaggi/photos`. Without it the site offers no photos.
+`MZ_PHOTOS=/var/lib/prossimatappa/photos`. Without it the site offers no photos.
 Every server process needs the same directory.
 
 A report can have up to four photos. The browser shrinks them to 1600 pixels.
@@ -268,7 +269,7 @@ replace X-Real-IP on every request, including requests over this socket.
 
 The www alias redirects to the canonical main site with the path and query
 intact. Route wildcard DNS and TLS to the same proxy to enable community shortcuts.
-For example, apple.example.org redirects to /s/apple on the canonical
+For example, bici.example.org redirects to /s/bici on the canonical
 origin. Only the canonical host gets a session cookie. Do not log request
 bodies, cookies, pass submissions or sensitive query parameters at the proxy.
 

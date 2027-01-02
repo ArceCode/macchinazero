@@ -1,4 +1,4 @@
-# Sito Viaggi (provisional name)
+# Prossima Tappa
 
 A link, trip report and discussion site about travel by electric vehicle, by bike, on foot and by other means.
 It is based on [Macchina Zero](https://github.com/antirez/macchinazero) by
@@ -36,7 +36,8 @@ persistent instance and moderate.
 
 ## Before opening the site to the public
 
-- Choose the name (see [Name and artwork](GUIDE.md#name-and-artwork))
+- Register the domain and start the server with its address (see
+  [Run a persistent instance](GUIDE.md#run-a-persistent-instance))
 - Set `MZ_PRIVACY_CONTROLLER`, `MZ_PRIVACY_OPERATOR` and `MZ_PRIVACY_HOST`, and have a
   professional review the notice at `/privacy`. Set `MZ_PRIVACY_CONFIRMED=1`
   only after that
