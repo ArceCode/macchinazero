@@ -334,6 +334,20 @@ errors and oversized pages are excluded. A cold miss means the page was
 absent, including after eviction. Expiry takes precedence over a revision
 change. The counters contain no reader identities or paths.
 
+Home admins can also open **Statistics** at `/statistiche`. It shows visits
+per day, the most viewed public pages and the referring sites over 7, 30
+or 90 days. A visit is a page view whose `Referer` is not this site, so no
+cookie, address or browser fingerprint identifies a reader. Without that
+header every page counts as a visit. A returning reader counts again, as does
+going back to the page where the visit started.
+The figures leave out Home admins while signed in, reloads that the browser
+marks as such and programs that identify themselves as automated.
+
+Each process counts in memory and adds the totals once a second to the Redis
+hashes `visits:<UTC day>`, which expire after 400 days. The hashes hold
+page paths with story IDs and host names only. Profiles share one counter,
+and search words are never stored. A crash can lose the last second.
+
 Each IPv4 address (or IPv6 /48) gets 300 ordinary requests per minute, including up
 to 45 POSTs and four signup proofs. Background reading, mining and inbox
 updates use a separate budget of 600 per address and 60 per signed-in

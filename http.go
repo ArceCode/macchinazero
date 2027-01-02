@@ -65,6 +65,8 @@ type request struct {
 	lang   locale
 	ip     net.IP
 	source string
+	// Leave this page out of the visit statistics.
+	uncounted bool
 }
 
 func (q *request) signupNetwork() string {
@@ -370,6 +372,7 @@ func (q *request) handle() error {
 	if q.public.path != "" {
 		if b := q.cache.lookup(&q.public, q.Now); b != nil {
 			q.w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			q.countVisit()
 			_, err := q.w.Write(b)
 			return err
 		}
@@ -564,6 +567,9 @@ func (out *pageOutput) start() error {
 	out.q.w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	out.q.w.WriteHeader(out.code)
 	out.started = true
+	if out.code == http.StatusOK {
+		out.q.countVisit()
+	}
 	return nil
 }
 

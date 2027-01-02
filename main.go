@@ -42,6 +42,7 @@ type app struct {
 	uploads  requestGate
 	limit    admission
 	cache    pageCache
+	visits   visitLog
 	started  time.Time
 	model    *moderator
 	bot      *telegram
@@ -349,4 +350,7 @@ func main() {
 		log.Fatal(err)
 	}
 	<-done
+	if err := a.saveVisits(); err != nil {
+		log.Printf("visit counts lost (%T)", err)
+	}
 }

@@ -29,6 +29,7 @@ type page struct {
 	Creator        string
 	Originals      []string
 	Server         *serverInfo
+	Visits         *visitReport
 	Submission     *content
 	Chosen         topics
 	Trip           *tripForm
@@ -185,6 +186,10 @@ func (q *request) read(path string) error {
 		}
 	case "/server":
 		if err := p.serverInfo(); err != nil {
+			return err
+		}
+	case "/statistiche":
+		if err := p.visitsPage(number(args.Get("days"))); err != nil {
 			return err
 		}
 	case "/about":
@@ -388,6 +393,7 @@ func (q *request) read(path string) error {
 				return err
 			}
 			if p.Sub == "" {
+				q.uncounted = true // Any unused name gets a page.
 				break
 			}
 			switch args.Get("show") {

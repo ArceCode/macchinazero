@@ -1,0 +1,49 @@
+{{define "visits"}}
+<div class="server visits">
+  <div class="visit-periods" role="group" aria-label="{{t "visits.period"}}">
+    {{$period := .Period}}{{range .Periods}}<a href="/statistiche?days={{.}}"{{if eq . $period}} aria-current="true"{{end}}>{{t "visits.days" .}}</a>{{end}}
+  </div>
+  <dl class="vitals">
+    <div><dt>{{t "visits.today"}}</dt><dd>{{.Today}}</dd></div>
+    <div><dt>{{t "visits.visits"}}</dt><dd>{{.Visits}}</dd></div>
+    <div><dt>{{t "visits.views"}}</dt><dd>{{.Views}}</dd></div>
+  </dl>
+  {{if .Since}}<small>{{t "visits.since"}} {{day .Since}}. {{t "visits.definition"}}</small>
+  {{else}}<p>{{t "visits.empty"}}</p>{{end}}
+  <h2>{{t "visits.by_day"}}</h2>
+  <div class="visit-chart">
+    <small>{{.Scale}}</small>
+    <svg role="img" aria-label="{{t "visits.by_day"}}">
+      <line x1="0" x2="100%" y1="50%" y2="50%"/>
+      {{range .Days}}<g><rect class="slot" x="{{.SlotX}}" width="{{.Slot}}" height="100%"/>{{if .Visits}}<rect class="bar" x="{{.X}}" y="{{.Y}}" width="{{.Width}}" height="{{.Height}}" rx="3"/>{{end}}<title>{{day .Time}}: {{.Visits}}</title></g>
+      {{end}}
+    </svg>
+    <div><small>{{day .First}}</small><small>{{day .Last}}</small></div>
+  </div>
+  <details>
+    <summary>{{t "visits.table"}}</summary>
+    <table aria-label="{{t "visits.by_day"}}">
+      <thead><tr><th>{{t "visits.day"}}</th><th>{{t "visits.visits"}}</th><th>{{t "visits.views"}}</th></tr></thead>
+      <tbody>{{range .Recent}}<tr><th scope="row">{{day .Time}}</th><td>{{.Visits}}</td><td>{{.Views}}</td></tr>{{end}}</tbody>
+    </table>
+  </details>
+  {{if .Views}}
+  <div class="server-groups">
+    <section>
+      <h2>{{t "visits.pages"}}</h2>
+      <table aria-label="{{t "visits.pages"}}">
+        <thead><tr><th>{{t "server.page"}}</th><th>{{t "visits.views"}}</th></tr></thead>
+        <tbody>{{range .Pages}}<tr><th scope="row">{{if .Path}}<a href="{{.Path}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</th><td>{{.Count}}</td></tr>{{end}}</tbody>
+      </table>
+    </section>
+    <section>
+      <h2>{{t "visits.sources"}}</h2>
+      <table aria-label="{{t "visits.sources"}}">
+        <thead><tr><th>{{t "visits.site"}}</th><th>{{t "visits.visits"}}</th></tr></thead>
+        <tbody>{{range .Sources}}<tr><th scope="row">{{.Label}}</th><td>{{.Count}}</td></tr>{{end}}</tbody>
+      </table>
+    </section>
+  </div>
+  {{end}}
+</div>
+{{end}}

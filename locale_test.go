@@ -211,7 +211,7 @@ func TestLanguageSurfaces(t *testing.T) {
 	check("/u/writer?show=stories", 200, "it", "Post di writer", "Mostra tutto", "Save")
 	check("/u/writer?show=comments", 200, "it", "Commenti di writer", "Page not found.")
 	check("/about", 200, "it", "Solo i fondatori della Home possono unire post di community diverse")
-	check("/privacy", 200, "it", "28 dicembre 2026")
+	check("/privacy", 200, "it", "2 gennaio 2027")
 	check("/item/999999", 404, "it", "Pagina non trovata.")
 	if got := italian.problem("Not enough streetcred."); got != "Non hai abbastanza streetcred." {
 		t.Fatal(got)

@@ -169,6 +169,7 @@
   {{else if eq .View "privacy-requests"}}{{template "privacy-requests" .}}
   {{else if eq .View "cards"}}{{template "cards" .}}
   {{else if eq .View "server"}}{{template "server" .Server}}
+  {{else if eq .View "visits"}}{{template "visits" .Visits}}
   {{else if eq .View "about"}}{{template "about" .}}
   {{else if eq .View "report"}}
     {{if .Target.Story}}<p><strong>{{.Target.Title}}</strong>{{with .Target.URL}} ({{domain .}}){{end}}</p>{{end}}
@@ -231,7 +232,8 @@
     {{if and .User (not .CurrentSub)}}<a href="/admins">{{t "footer.admins"}}</a>{{end}}
     <a href="{{.ScopedURL "/modlog"}}">{{t "footer.moderation_log"}}</a>
     {{if and .CurrentSub (.User.FounderOf .CurrentSub)}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} {{t "footer.founders"}}</a>{{end}}
-    {{if .User.CanModerate ""}}<a href="/server">{{t "footer.server_info"}}</a>{{end}}
+    {{if .User.CanModerate ""}}<a href="/statistiche">{{t "footer.visits"}}</a>
+    <a href="/server">{{t "footer.server_info"}}</a>{{end}}
   </div>
   <div class="rss-links">
     <span class="rss">{{template "rss-icon"}} RSS</span>

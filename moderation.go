@@ -146,6 +146,9 @@ func (a *app) maintain(ctx context.Context) {
 			if _, err := a.run(cards, "clean", now.Unix()); err != nil {
 				log.Printf("card cleanup interrupted (%T)", err)
 			}
+			if err := a.saveVisits(); err != nil {
+				log.Printf("visit counts delayed (%T)", err)
+			}
 			if err := a.finishModeration(); err != nil {
 				log.Printf("moderation cleanup interrupted (%T)", err)
 			}
