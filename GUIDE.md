@@ -137,6 +137,28 @@ Include the directory in the backups, after Redis.
 The optional moderation model reads only the text. Moderators see the photos in
 `/review`.
 
+### GPX tracks in trip reports
+
+A report can also have a route, from one or more GPX files. Tracks use the
+`MZ_PHOTOS` directory, its deletion queue and the daily limit of the photos, so
+there is nothing else to set up. Without that directory the site offers no tracks.
+
+The browser reads the files and sends only positions and elevations, at most
+20,000 points. `track.go` reads them again and trusts nothing. It removes every
+point within 600 meters of a place near each start and arrival, so at least 400
+meters around the real one stay hidden, and writes a new GPX file of at most
+8,000 points. The original never reaches the disk. Distance and climbs are
+measured after the cut. Climbs use elevations averaged over 100 meters and
+ignore changes below 5 meters, so they can differ from those of an app.
+
+Pages show a drawing of the route from our own server. The map loads after a
+click. Leaflet (`web/leaflet.js`, version 1.9.4, license in `licenses/`) comes
+from this site and the background from `tile.openstreetmap.org`, which receives
+the reader's network address and the origin of the site. That service has no
+guarantees and a [usage policy](https://operations.osmfoundation.org/policies/tiles/).
+To change it, edit the address in `web/track.js`, `mapSecurityPolicy` in `http.go`
+and the `privacy.map` texts.
+
 ## Site language
 
 Use `-lang it` on first startup or when creating the first founder for
@@ -281,7 +303,7 @@ guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 
 Allow up to 1,204 KiB of URL-encoded POST data at the proxy on `/submit`
 and `/edit`, and 64 KiB on `/resoconto`. With photos,
-allow 4,224 KiB on `/resoconto` and `/photos`, with a body timeout of 60 seconds. Allow 512 KiB on `/chat/sync` for multipart image
+allow 6,272 KiB on `/resoconto` and `/photos`, with a body timeout of 60 seconds. Allow 512 KiB on `/chat/sync` for multipart image
 messages. Keep chat request bodies in memory at the proxy and disable
 response caching for `/chat/image/`. Keep other routes at 32 KiB. Each four-byte
 Unicode character can require twelve bytes on the wire. The server accepts

@@ -79,6 +79,7 @@
         {{with .URL}}<div class="review-url" dir="ltr">{{.}}</div>{{end}}
         {{if .Text}}<div class="body">{{if and $.Story (eq .ID $.Story.ID)}}{{storyBody .Text}}{{else}}{{preview .Text}}{{end}}</div>{{end}}
         {{with .Photos}}{{template "photos" .}}{{end}}
+        {{if .Track}}{{template "track" .}}{{end}}
       {{else}}
         {{with .Source}}<h2 class="review-source">{{t "review_content.on"}}{{storyTitle .}}”</h2>{{end}}
         {{if .HiddenComment}}{{template "placeholder-body" .}}{{else}}<div class="body">{{body .Text}}</div>{{end}}

@@ -51,6 +51,7 @@ type exportedPost struct {
 	Community              string
 	Title, URL, Text       string
 	Photos                 []string `json:",omitempty"`
+	Track                  string   `json:",omitempty"`
 }
 
 func (q *request) exportAccount(f url.Values) error {
@@ -146,7 +147,11 @@ func (q *request) exportAccount(f url.Values) error {
 			for _, p := range it.Photos {
 				photos = append(photos, q.origin+p.URL())
 			}
-			if err = enc.Encode(exportedPost{it.ID, it.Root, it.Parent, it.Time, it.Sub, it.Title, it.URL, it.Text, photos}); err != nil {
+			var route string
+			if it.Track != nil {
+				route = q.origin + it.Track.URL()
+			}
+			if err = enc.Encode(exportedPost{it.ID, it.Root, it.Parent, it.Time, it.Sub, it.Title, it.URL, it.Text, photos, route}); err != nil {
 				return err
 			}
 		}

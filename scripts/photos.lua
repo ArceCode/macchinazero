@@ -1,6 +1,6 @@
--- Replace the photos of a trip report. New names must be pending uploads.
+-- Replace the photos and the track of a trip report. New names must be pending uploads.
 -- Photos no longer listed lose their files.
-local p, now, user, id, version, photos = ARGV[1], tonumber(ARGV[2]), ARGV[3], ARGV[4], ARGV[5], ARGV[6]
+local p, now, user, id, version, photos, track = ARGV[1], tonumber(ARGV[2]), ARGV[3], ARGV[4], ARGV[5], ARGV[6], ARGV[7] or ''
 local call, item = redis.call, p..'i:'..ARGV[4]
 local function field(name) return call('HGET',item,name) end
 if field('author') ~= user or not call('HGET',p..'u:'..user,'created') or field('root') ~= id
@@ -14,9 +14,16 @@ for _,name in ipairs(current) do kept[name] = false end
 for _,name in ipairs(photoNames(photos)) do
     if kept[name] == nil then added[#added+1] = name else kept[name] = true end
 end
--- A suspended member can still take a photo down.
-if #added > 0 and barred(p,user,field('sub'),now) then return restriction end
+local oldTrack = field('track') or ''
+local newTrack = track ~= '' and track ~= oldTrack
+-- A suspended member can still take a photo or a track down.
+if (#added > 0 or newTrack) and barred(p,user,field('sub'),now) then return restriction end
 if not photosReady(p,added,now) then return '!Your photos expired. Add them again.' end
+if newTrack and not photosReady(p,trackNames(track),now) then return '!Your track expired. Add it again.' end
+if track ~= oldTrack then
+    for _,name in ipairs(trackNames(oldTrack)) do call('ZADD',p..'photos:drop',0,name) end
+    if newTrack then linkTrack(p,item,track) else call('HDEL',item,'track') end
+end
 for _,name in ipairs(current) do
     if not kept[name] then call('ZADD',p..'photos:drop',0,name) end
 end

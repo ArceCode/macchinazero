@@ -118,15 +118,19 @@ func (q *request) submitTrip(f url.Values) error {
 	}
 	// Check the balance before decoding, and again when charging for the report.
 	files := q.photoFiles()
-	if err == nil && len(files) > 0 && q.User.Balance < baseStoryPrice {
+	if err == nil && (len(files) > 0 || q.trackFile() != nil) && q.User.Balance < baseStoryPrice {
 		err = bad("Not enough streetcred.")
 	}
 	var photos photoList
 	if err == nil {
 		photos, err = q.savePhotos(files)
 	}
+	var route *track
 	if err == nil {
-		it := &item{content: content{Title: title, Text: text}, topics: t.topics, Photos: photos}
+		route, err = q.saveTrack(q.trackFile())
+	}
+	if err == nil {
+		it := &item{content: content{Title: title, Text: text}, topics: t.topics, Photos: photos, Track: route}
 		err = q.publishItem(it, "", url.Values{"byline": {"named"}, "text": {text}})
 	}
 	if q.postRequest() {

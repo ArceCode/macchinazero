@@ -44,7 +44,11 @@ func photoFixture(t *testing.T) (*request, func(int, string, url.Values, ...[]by
 			}
 		}
 		for _, b := range photos {
-			w, err := form.CreateFormFile("photo", "IMG_private_name.jpg")
+			field := "photo"
+			if bytes.HasPrefix(b, []byte("<")) {
+				field = "track"
+			}
+			w, err := form.CreateFormFile(field, "IMG_private_name.jpg")
 			must(t, err)
 			_, err = w.Write(b)
 			must(t, err)

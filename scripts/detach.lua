@@ -14,7 +14,8 @@ local function detachItem(p,id,name,alias)
         end
         call('HDEL',item,'card')
     end
-    -- A face or a number plate can identify the author. Text stays, photos go.
+    -- A face, a number plate or a route can identify the author. Text stays,
+    -- photos and tracks go.
     dropPhotos(p,item)
     local root = call('HGET',item,'root')
     local story = root == id

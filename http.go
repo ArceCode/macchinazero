@@ -140,9 +140,16 @@ var contentSecurityPolicy = "default-src 'none'; script-src 'self' " + scriptHas
 	" " + scriptHash(homeFoldInit) +
 	"; worker-src 'self'; manifest-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
+// A discussion can show a map, after a click. Its tiles are the only content
+// that a page may load from another site.
+var mapSecurityPolicy = strings.Replace(contentSecurityPolicy, "img-src 'self'", "img-src 'self' https://tile.openstreetmap.org", 1)
+
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Security-Policy", contentSecurityPolicy)
+	if a.PhotosEnabled() && strings.HasPrefix(r.URL.Path, "/item/") {
+		h.Set("Content-Security-Policy", mapSecurityPolicy)
+	}
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Cross-Origin-Opener-Policy", "same-origin")
@@ -276,7 +283,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
-		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "photos.js", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js",
+		case "chat.css", "chat.js", "chat-mentions.js", "chat-ban.js", "chat-images.js", "photos.js", "track.js", "leaflet.js", "leaflet.css", "app.js", "controls.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js",
 			"avatar.css", "site.css", "sky.svg", "sky-small.svg", "sky-day.svg", "sky-day-small.svg", "logo.svg", "logo-day.svg", "mark.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
@@ -301,6 +308,10 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/photo/") {
 		a.servePhoto(w, r)
+		return
+	}
+	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/track/") {
+		a.serveTrack(w, r)
 		return
 	}
 

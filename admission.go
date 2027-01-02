@@ -97,7 +97,7 @@ func (b *bucket) count(r *http.Request) (bool, string) {
 		b.room++
 		return threshold(b.room, 1800, "home-chat")
 	}
-	if strings.HasPrefix(r.URL.Path, "/photo/") {
+	if strings.HasPrefix(r.URL.Path, "/photo/") || strings.HasPrefix(r.URL.Path, "/track/") {
 		b.photos++
 		return threshold(b.photos, 1200, "photos")
 	}

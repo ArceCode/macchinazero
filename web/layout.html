@@ -51,6 +51,7 @@
 <script src="/static/app.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>{{end}}
 {{if and .PhotosEnabled (eq .View "trip" "photos")}}<script src="/static/photos.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>{{end}}
+{{if eq .View "thread"}}{{if .Story.Track}}<script src="/static/track.js?v={{webRelease}}{{if eq lang "it"}}&amp;lang=it{{end}}" defer></script>{{end}}{{end}}
 {{$writing := .WritingMode}}
 {{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=2">{{end}}
 {{if or $writing (eq .View "edit-comment")}}

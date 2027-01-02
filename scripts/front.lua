@@ -191,6 +191,11 @@ local function photoNames(photos)
     return names
 end
 
+-- A track starts with its name as well: name:meters, then the climbs.
+local function trackNames(track)
+    return {string.match(track or '','^(%x+):%d+')}
+end
+
 -- An upload waits in the deletion queue until a report links it.
 local function photosReady(p, names, now)
     for _,name in ipairs(names) do
@@ -205,12 +210,20 @@ local function linkPhotos(p, item, names, photos)
     redis.call('HSET',item,'photos',photos)
 end
 
--- The server deletes the files of the queued names.
+local function linkTrack(p, item, track)
+    for _,name in ipairs(trackNames(track)) do redis.call('ZREM',p..'photos:drop',name) end
+    redis.call('HSET',item,'track',track)
+end
+
+-- The server deletes the files of the queued names, for photos and tracks.
 local function dropPhotos(p, item)
     for _,name in ipairs(photoNames(redis.call('HGET',item,'photos'))) do
         redis.call('ZADD',p..'photos:drop',0,name)
     end
-    redis.call('HDEL',item,'photos')
+    for _,name in ipairs(trackNames(redis.call('HGET',item,'track'))) do
+        redis.call('ZADD',p..'photos:drop',0,name)
+    end
+    redis.call('HDEL',item,'photos','track')
 end
 
 -- Themes, zones and the report marker are chosen once, at publication.

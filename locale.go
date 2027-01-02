@@ -162,6 +162,7 @@ func buildResources(l locale) (*siteResources, error) {
 		"cardLabel": l.cardLabel, "cardSummary": l.cardSummary,
 		"t": l.text, "lang": l.code, "theme": l.theme, "zone": l.zone,
 		"age": l.age, "day": l.day, "date": l.dateTime, "remaining": l.remaining,
+		"km": l.kilometers, "grouped": l.grouped,
 		"decimalText": func(s string) string {
 			if l == italian {
 				return strings.ReplaceAll(s, ".", ",")

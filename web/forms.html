@@ -340,6 +340,13 @@
     <span role="status"></span>
     <small>{{t "photos.hint"}}</small>
   </div>
+  <div class="photo-picker track-picker" hidden>
+    <strong>{{t "track.label"}} <small>{{t "track.optional"}}</small></strong>
+    <input type="file" accept=".gpx,application/gpx+xml" multiple hidden>
+    <button type="button" class="secondary" data-add-track>{{t "track.add"}}</button>
+    <span role="status"></span>
+    <small>{{t "track.hint"}}</small>
+  </div>
   <noscript><small>{{t "photos.script"}}</small></noscript>
 {{end}}{{end}}
 
@@ -354,6 +361,7 @@
       {{end}}
     </div>
     {{end}}
+    {{with .Target.Track}}<label class="track-item"><input type="checkbox" name="remove" value="{{.Name}}" data-track> {{t "track.remove"}} ({{km .Meters}} km)</label>{{end}}
     {{template "photo-picker" .}}
     <div class="inline post-options">
       <button>{{t "photos.save"}}</button>
@@ -366,6 +374,17 @@
 <div class="photos{{if eq (len .) 1}} single{{end}}">
   {{range .}}<a href="{{.URL}}"><img src="{{.Thumb}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async" alt="{{t "photos.alt" .N}}"></a>
   {{end}}
+</div>
+{{end}}
+
+{{define "track"}}
+<div class="track" data-track="{{.Track.URL}}">
+  <p class="track-facts"><strong>{{km .Track.Meters}} km</strong>{{if .Track.Climbs}} <span>{{t "track.up"}} {{grouped .Track.Up}} m</span> <span>{{t "track.down"}} {{grouped .Track.Down}} m</span> <span>{{t "track.range" (grouped .Track.Lowest) (grouped .Track.Highest)}}</span>{{end}}</p>
+  <div class="track-map"><img src="{{.Track.Shape}}" width="640" height="320" loading="lazy" decoding="async" alt="{{t "track.shape"}}"></div>
+  {{if .Track.Climbs}}<img class="track-profile" src="{{.Track.Profile}}" width="640" height="96" loading="lazy" decoding="async" alt="{{t "track.profile"}}">{{end}}
+  <div class="inline"><button type="button" class="secondary" data-show-map hidden>{{t "track.show"}}</button> <a href="{{.Track.URL}}" download="{{t "track.file"}}-{{.ID}}.gpx">{{t "track.download"}}</a></div>
+  <small data-map-note hidden>{{t "track.consent"}}</small>
+  <small>{{t "track.cut"}}</small>
 </div>
 {{end}}
 
@@ -637,7 +656,7 @@
   {{end}}
   <p><strong>{{t "anonymize.permanent"}}</strong> {{if .Target.Story}}{{t "anonymize.story_public"}}{{else}}{{t "anonymize.public"}}{{end}}</p>
   <p>{{if .Target.Story}}{{t "anonymize.story_leaves"}}{{else}}{{t "anonymize.comment_leaves"}}{{end}} {{t "anonymize.controls"}}</p>
-  {{if .Target.Photos}}<p>{{t "photos.anonymize"}}</p>{{end}}
+  {{if or .Target.Photos .Target.Track}}<p>{{t "photos.anonymize"}}</p>{{end}}
   <p>{{t "anonymize.identification"}} <a href="/privacy#{{if .HasContact}}contact{{else}}comments{{end}}">{{t "anonymize.request"}}</a> {{t "comment_policy.any_time"}}</p>
   <div class="inline"><button name="confirm" value="anonymize">{{t "action.remove_name"}}</button><a href="{{.Target.Permalink}}">{{t "delete.cancel"}}</a></div>
 </form>

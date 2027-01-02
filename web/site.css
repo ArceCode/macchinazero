@@ -532,6 +532,14 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .photos a {display:block}
 .photos img {display:block;width:100%;height:auto;background:var(--tint)}
 .photos:not(.single) img {aspect-ratio:4/3;object-fit:cover}
+.track-item {display:flex;align-items:center;gap:7px;width:auto}
+.track-item input {width:auto;margin:0}
+.track {display:grid;gap:8px;max-width:640px;margin-top:14px}
+.track-facts {display:flex;flex-wrap:wrap;gap:2px 16px}
+.track img {display:block;width:100%;height:auto;background:var(--tint)}
+/* Leaflet stacks its own layers. Keep them below the menus of the page. */
+.track-map.live {height:400px;isolation:isolate}
+.track-map.live img {width:auto;background:none}
 .photos.single img {width:auto;max-width:100%;max-height:640px}
 .summary {margin-top:5px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere;max-width:75ch}
 .ai-note {margin-bottom:10px;font-size:13px;color:var(--muted)}

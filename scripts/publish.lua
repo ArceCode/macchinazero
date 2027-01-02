@@ -133,6 +133,12 @@ if photos ~= '' then
     if not photosReady(p,uploads,now) then return '!Your photos expired. Add them again.' end
 end
 
+local track = story and ARGV[21] or ''
+if track ~= '' then
+    if ARGV[19] ~= '1' or anonymous then return '!Only trip reports can have a track.' end
+    if not photosReady(p,trackNames(track),now) then return '!Your track expired. Add it again.' end
+end
+
 if user ~= '' and barred(p,user,sub,now) then return restriction end
 if ticket ~= '' then
     -- Honor outstanding passes once, without a second charge.
@@ -191,6 +197,7 @@ if story then
     call('HSET', item, 'terms', ARGV[12])
     if ARGV[19] == '1' then call('HSET',item,'trip',1) end
     if photos ~= '' then linkPhotos(p,item,uploads,photos) end
+    if track ~= '' then linkTrack(p,item,track) end
     if ARGV[14] ~= '' then
         call('SET',item..':article',ARGV[14])
         call('HSET',item,'article',1)

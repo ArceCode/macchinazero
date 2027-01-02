@@ -223,6 +223,7 @@ type item struct {
 	reviewed                    string // Original ID and version for a confirmed separate story.
 	HasComments                 bool
 	Photos                      photoList
+	Track                       *track
 	Score, Count                int
 	Vote, Reaction              string
 	VoteCost                    int64
@@ -355,7 +356,7 @@ func (s *store) insert(it *item, user, duplicate, voucher string, now int64) (st
 	}
 	result, err := s.runPublish(it.URL, duplicate, "submit", now, user, id, it.Root, it.Parent, it.Sub,
 		duplicate, voucher, it.Author, strings.Join(terms(it.Title), " "), price, article, storyDomain(it.URL), it.reviewed,
-		it.Theme, it.Zone, it.Trip, it.Photos.String())
+		it.Theme, it.Zone, it.Trip, it.Photos.String(), it.Track.String())
 	if remaining, ok := strings.CutPrefix(result, "cooldown:"); ok && err == nil {
 		result, err = "", postCooldown(number(remaining))
 	}
@@ -673,6 +674,8 @@ func (it *item) readFields(fields []any) {
 			it.Trip = true
 		case "photos":
 			it.Photos = parsePhotos(string(value))
+		case "track":
+			it.Track = parseTrack(string(value))
 		case "off_top":
 			it.OffTop = len(value) != 0
 		}

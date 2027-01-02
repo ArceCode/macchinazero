@@ -19,9 +19,9 @@ import (
 // sizes. The files live in a directory, never in memory or in the database.
 const (
 	maxPhotos        = 4
-	photoUploadLimit = maxPhotos<<20 + 128<<10 // Entire multipart body, including the answers.
-	photoDailyLimit  = 40
-	photoPending     = 3600 // Seconds before an unpublished upload is deleted.
+	photoUploadLimit = maxPhotos<<20 + trackUploadLimit + 128<<10 // Entire multipart body, including the answers.
+	photoDailyLimit  = 40                                         // Tracks count too.
+	photoPending     = 3600                                       // Seconds before an unpublished upload is deleted.
 )
 
 var tripPicture = pictureLimits{side: 1600, thumb: 640, full: 450 << 10, small: 90 << 10, quality: 82,
@@ -111,22 +111,30 @@ func multipartForm(r *http.Request) bool {
 // No session or Redis lookup is needed, so any proxy or CDN can cache these.
 func (a *app) servePhoto(w http.ResponseWriter, r *http.Request) {
 	m := photoPath.FindStringSubmatch(r.URL.Path)
-	if m == nil || !a.PhotosEnabled() {
+	if m == nil {
 		http.NotFound(w, r)
 		return
 	}
-	f, err := a.photos.open(m[1])
+	a.serveUpload(w, r, m[1], "image/jpeg")
+}
+
+func (a *app) serveUpload(w http.ResponseWriter, r *http.Request, name, media string) {
+	if !a.PhotosEnabled() {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := a.photos.open(name)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
 	defer f.Close()
 	h := w.Header()
-	h.Set("Content-Type", "image/jpeg")
+	h.Set("Content-Type", media)
 	h.Set("Cache-Control", "public, max-age=86400")
 	h.Set("Cross-Origin-Resource-Policy", "same-origin") // Other sites can't use our bandwidth.
-	h.Set("ETag", `"`+m[1]+`"`)
-	http.ServeContent(w, r, m[1], a.started, f)
+	h.Set("ETag", `"`+name+`"`)
+	http.ServeContent(w, r, name, a.started, f)
 }
 
 func (q *request) photoFiles() []*multipart.FileHeader {
@@ -136,8 +144,29 @@ func (q *request) photoFiles() []*multipart.FileHeader {
 	return q.r.MultipartForm.File["photo"]
 }
 
+func (q *request) countUploads(files int) error {
+	key := q.prefix + "photo-limit:" + q.viewer() + ":" + num(q.Now/86400)
+	n, err := redis.Int(q.do("INCRBY", key, files))
+	if err != nil {
+		return err
+	}
+	if _, err = q.do("EXPIRE", key, 86400); err != nil {
+		return err
+	}
+	if n > photoDailyLimit {
+		return &problem{http.StatusTooManyRequests, "Daily limit of photos and tracks reached. Try again tomorrow."}
+	}
+	return nil
+}
+
 // Schedule each deletion before writing the file. Publication cancels it in
 // the same transaction that links the photo, so no failure leaves an orphan.
+func (q *request) reserveUpload() (string, error) {
+	name := digest(token())[:32]
+	_, err := q.do("ZADD", q.prefix+"photos:drop", q.Now+photoPending, name)
+	return name, err
+}
+
 func (q *request) savePhotos(files []*multipart.FileHeader) (photoList, error) {
 	if len(files) == 0 {
 		return nil, nil
@@ -148,16 +177,8 @@ func (q *request) savePhotos(files []*multipart.FileHeader) (photoList, error) {
 	if len(files) > maxPhotos {
 		return nil, bad("Use up to 4 photos.")
 	}
-	key := q.prefix + "photo-limit:" + q.viewer() + ":" + num(q.Now/86400)
-	n, err := redis.Int(q.do("INCRBY", key, len(files)))
-	if err != nil {
+	if err := q.countUploads(len(files)); err != nil {
 		return nil, err
-	}
-	if _, err = q.do("EXPIRE", key, 86400); err != nil {
-		return nil, err
-	}
-	if n > photoDailyLimit {
-		return nil, &problem{http.StatusTooManyRequests, "Daily photo limit reached. Try again tomorrow."}
 	}
 	var saved photoList
 	for _, file := range files {
@@ -165,8 +186,8 @@ func (q *request) savePhotos(files []*multipart.FileHeader) (photoList, error) {
 		if err != nil {
 			return nil, err
 		}
-		name := digest(token())[:32]
-		if _, err = q.do("ZADD", q.prefix+"photos:drop", q.Now+photoPending, name); err != nil {
+		name, err := q.reserveUpload()
+		if err != nil {
 			return nil, err
 		}
 		if err = q.photos.put(name+".jpg", pic.full); err != nil {
@@ -191,7 +212,7 @@ func (a *app) dropPhotos(now int64) error {
 		return err
 	}
 	for _, name := range names {
-		for _, suffix := range []string{".jpg", "-s.jpg"} {
+		for _, suffix := range []string{".jpg", "-s.jpg", ".gpx", ".svg", "-p.svg"} {
 			if err := a.photos.remove(name + suffix); err != nil {
 				return err
 			}
@@ -232,7 +253,7 @@ func (p *page) photosPage(rawID string) error {
 }
 
 // Keep the current photos in order, without the ones marked for removal,
-// followed by the new ones.
+// followed by the new ones. A new track replaces the current one.
 func (q *request) updatePhotos(f url.Values) error {
 	it, err := q.ownReport(f.Get("id"))
 	if err != nil {
@@ -251,12 +272,21 @@ func (q *request) updatePhotos(f url.Values) error {
 	if len(photos)+len(files) > maxPhotos {
 		return bad("Use up to 4 photos.")
 	}
-	if len(files) > 0 || len(photos) != len(it.Photos) {
+	route, file := it.Track, q.trackFile()
+	if route != nil && listed(f["remove"], route.Name) {
+		route = nil
+	}
+	if len(files) > 0 || len(photos) != len(it.Photos) || file != nil || route != it.Track {
+		if file != nil {
+			if route, err = q.saveTrack(file); err != nil {
+				return err
+			}
+		}
 		added, err := q.savePhotos(files)
 		if err != nil {
 			return err
 		}
-		if _, err = q.run(changePhotos, q.Now, q.viewer(), it.ID, it.Version, append(photos, added...).String()); err != nil {
+		if _, err = q.run(changePhotos, q.Now, q.viewer(), it.ID, it.Version, append(photos, added...).String(), route.String()); err != nil {
 			return err
 		}
 	}
