@@ -2274,6 +2274,9 @@
   "error.track_short": "La traccia è troppo corta. Tagliamo circa 600 metri intorno alla partenza e all’arrivo.",
   "error.track_trips": "Solo i resoconti di viaggio possono avere una traccia.",
   "error.track_expired": "La traccia è scaduta. Aggiungila di nuovo.",
+  "script.track_drag": "Trascina il cursore lungo il profilo per vedere ogni punto sul percorso.",
+  "script.track_cursor": "Posizione lungo il percorso",
+  "script.track_here": "km %1 · quota %2 m",
   "script.track_bad": "Non riesco a leggere questa traccia. Usa un file GPX.",
   "script.track_ready": "Traccia pronta: %d km.",
   "script.track_map_failed": "Non riesco a caricare la mappa. Riprova."

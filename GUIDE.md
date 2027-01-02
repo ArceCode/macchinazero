@@ -151,6 +151,10 @@ meters around the real one stay hidden, and writes a new GPX file of at most
 measured after the cut. Climbs use elevations averaged over 100 meters and
 ignore changes below 5 meters, so they can differ from those of an app.
 
+Dragging along the elevation profile marks the same point on the drawing or on
+the map. `web/track.js` repeats the scales of `drawShape` and `drawProfile`, so
+change them together.
+
 Pages show a drawing of the route from our own server. The map loads after a
 click. Leaflet (`web/leaflet.js`, version 1.9.4, license in `licenses/`) comes
 from this site and the background from `tile.openstreetmap.org`, which receives

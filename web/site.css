@@ -539,6 +539,12 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .track img {display:block;width:100%;height:auto;background:var(--tint)}
 /* Leaflet stacks its own layers. Keep them below the menus of the page. */
 .track-map.live {height:400px;isolation:isolate}
+.track-map,.track-relief {position:relative}
+/* Horizontal drags move the cursor. Vertical ones still scroll the page. */
+.track-relief[role=slider] {cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.track-relief:focus-visible {outline:3px solid #e27546;outline-offset:2px}
+.track-line {position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#c9452b;pointer-events:none}
+.track-dot {position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border:3px solid #fff;border-radius:50%;background:#c9452b;box-shadow:0 0 0 1px #0006;pointer-events:none}
 .track-map.live img {width:auto;background:none}
 .photos.single img {width:auto;max-width:100%;max-height:640px}
 .summary {margin-top:5px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere;max-width:75ch}

@@ -2274,6 +2274,9 @@
   "error.track_short": "The track is too short. We cut about 600 meters around the start and the arrival.",
   "error.track_trips": "Only trip reports can have a track.",
   "error.track_expired": "Your track expired. Add it again.",
+  "script.track_drag": "Drag the cursor along the profile to see each point on the route.",
+  "script.track_cursor": "Position along the route",
+  "script.track_here": "km %1 · elevation %2 m",
   "script.track_bad": "Could not read this track. Use a GPX file.",
   "script.track_ready": "Track ready: %d km.",
   "script.track_map_failed": "Could not load the map. Try again."

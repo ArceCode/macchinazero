@@ -381,7 +381,7 @@
 <div class="track" data-track="{{.Track.URL}}">
   <p class="track-facts"><strong>{{km .Track.Meters}} km</strong>{{if .Track.Climbs}} <span>{{t "track.up"}} {{grouped .Track.Up}} m</span> <span>{{t "track.down"}} {{grouped .Track.Down}} m</span> <span>{{t "track.range" (grouped .Track.Lowest) (grouped .Track.Highest)}}</span>{{end}}</p>
   <div class="track-map"><img src="{{.Track.Shape}}" width="640" height="320" loading="lazy" decoding="async" alt="{{t "track.shape"}}"></div>
-  {{if .Track.Climbs}}<img class="track-profile" src="{{.Track.Profile}}" width="640" height="96" loading="lazy" decoding="async" alt="{{t "track.profile"}}">{{end}}
+  {{if .Track.Climbs}}<div class="track-relief" data-meters="{{.Track.Meters}}" data-lowest="{{.Track.Lowest}}" data-highest="{{.Track.Highest}}"><img src="{{.Track.Profile}}" width="640" height="96" loading="lazy" decoding="async" alt="{{t "track.profile"}}"></div>{{end}}
   <div class="inline"><button type="button" class="secondary" data-show-map hidden>{{t "track.show"}}</button> <a href="{{.Track.URL}}" download="{{t "track.file"}}-{{.ID}}.gpx">{{t "track.download"}}</a></div>
   <small data-map-note hidden>{{t "track.consent"}}</small>
   <small>{{t "track.cut"}}</small>
