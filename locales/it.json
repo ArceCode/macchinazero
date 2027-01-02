@@ -2238,5 +2238,16 @@
   "visits.direct": "Diretto o sconosciuto",
   "visits.profiles": "Profili degli utenti",
   "visits.removed": "Post non più disponibile",
-  "privacy.visits": "Contiamo quante volte vengono viste le pagine pubbliche e da quali siti arrivano i lettori. Conserviamo solo totali giornalieri per pagina e per sito di provenienza, per circa 13 mesi. In questi conteggi non registriamo indirizzi di rete, account, parole cercate o profili visitati, non usiamo cookie e non inviamo nulla a servizi esterni. Per escludere i programmi automatici leggiamo il nome del browser, che non conserviamo."
+  "privacy.visits": "Contiamo quante volte vengono viste le pagine pubbliche, da quali siti arrivano i lettori, quante visite avvengono da telefono o da computer e quante volte viene aperto il link di una notizia. Contiamo anche iscrizioni, commenti e resoconti al giorno. Conserviamo solo totali giornalieri, per circa 13 mesi. In questi conteggi non registriamo indirizzi di rete, account, parole cercate o profili visitati, non usiamo cookie e non inviamo nulla a servizi esterni. Per escludere i programmi automatici e distinguere telefoni e computer leggiamo il nome del browser, che non conserviamo.",
+  "visits.phone": "Da telefono",
+  "visits.joins": "Iscritti",
+  "visits.comments": "Commenti",
+  "visits.trips": "Resoconti",
+  "visits.community": "Partecipazione",
+  "visits.themes": "Letture per tema",
+  "visits.no_theme": "Senza tema",
+  "visits.clicks": "Clic alla fonte",
+  "visits.opened": "Notizie più aperte alla fonte",
+  "visits.story": "Notizia",
+  "visits.publishers": "Fonti più aperte"
 }

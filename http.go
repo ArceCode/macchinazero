@@ -417,6 +417,14 @@ func (q *request) handle() error {
 		if !upload && !photos && media != "application/x-www-form-urlencoded" {
 			return &problem{415, "Use the site form."}
 		}
+		// Cached pages have no form token. A click only adds to a total.
+		if path == "/clic" {
+			r.Body = http.MaxBytesReader(q.w, r.Body, 1024)
+			if err := r.ParseForm(); err != nil {
+				return bad("Invalid or oversized form.")
+			}
+			return q.countClick(r.PostForm.Get("id"))
+		}
 		// One four-byte Unicode character can take twelve bytes on the
 		// wire. Reserve the larger budget only for story forms.
 		limit := int64(smallFormLimit)

@@ -58,7 +58,7 @@ func (a *app) sourceID(ip net.IP, now int64) string {
 
 func background(r *http.Request) bool {
 	switch r.URL.Path {
-	case "/chat/sync", "/reading", "/visit", "/replies/read", "/edit/preview":
+	case "/chat/sync", "/clic", "/reading", "/visit", "/replies/read", "/edit/preview":
 		return r.Method == "POST"
 	}
 	return false

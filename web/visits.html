@@ -7,43 +7,78 @@
     <div><dt>{{t "visits.today"}}</dt><dd>{{.Today}}</dd></div>
     <div><dt>{{t "visits.visits"}}</dt><dd>{{.Visits}}</dd></div>
     <div><dt>{{t "visits.views"}}</dt><dd>{{.Views}}</dd></div>
+    <div><dt>{{t "visits.phone"}}</dt><dd>{{or .Phone "—"}}</dd></div>
   </dl>
   {{if .Since}}<small>{{t "visits.since"}} {{day .Since}}. {{t "visits.definition"}}</small>
   {{else}}<p>{{t "visits.empty"}}</p>{{end}}
   <h2>{{t "visits.by_day"}}</h2>
-  <div class="visit-chart">
-    <small>{{.Scale}}</small>
-    <svg role="img" aria-label="{{t "visits.by_day"}}">
-      <line x1="0" x2="100%" y1="50%" y2="50%"/>
-      {{range .Days}}<g><rect class="slot" x="{{.SlotX}}" width="{{.Slot}}" height="100%"/>{{if .Visits}}<rect class="bar" x="{{.X}}" y="{{.Y}}" width="{{.Width}}" height="{{.Height}}" rx="3"/>{{end}}<title>{{day .Time}}: {{.Visits}}</title></g>
-      {{end}}
-    </svg>
-    <div><small>{{day .First}}</small><small>{{day .Last}}</small></div>
-  </div>
+  {{template "visit-chart" .Chart}}
+  <div class="visit-dates"><small>{{day .First}}</small><small>{{day .Last}}</small></div>
   <details>
     <summary>{{t "visits.table"}}</summary>
     <table aria-label="{{t "visits.by_day"}}">
-      <thead><tr><th>{{t "visits.day"}}</th><th>{{t "visits.visits"}}</th><th>{{t "visits.views"}}</th></tr></thead>
-      <tbody>{{range .Recent}}<tr><th scope="row">{{day .Time}}</th><td>{{.Visits}}</td><td>{{.Views}}</td></tr>{{end}}</tbody>
+      <thead><tr><th>{{t "visits.day"}}</th><th>{{t "visits.visits"}}</th><th>{{t "visits.joins"}}</th><th>{{t "visits.comments"}}</th><th>{{t "visits.trips"}}</th></tr></thead>
+      <tbody>{{range .Recent}}<tr><th scope="row">{{day .Time}}</th><td>{{.Visits}}</td><td>{{.Joins}}</td><td>{{.Comments}}</td><td>{{.Trips}}</td></tr>{{end}}</tbody>
     </table>
   </details>
+  <h2>{{t "visits.community"}}</h2>
+  <div class="visit-members">
+    {{range .Members}}<section><h3>{{.Label}} <b>{{.Total}}</b></h3>{{template "visit-chart" .}}</section>
+    {{end}}
+  </div>
+  <h2>{{t "visits.themes"}}</h2>
+  <table aria-label="{{t "visits.themes"}}">
+    <thead><tr><th>{{t "theme.label"}}</th><th>{{t "visits.views"}}</th><th>{{t "visits.clicks"}}</th></tr></thead>
+    <tbody>{{range .Themes}}<tr><th scope="row">{{if .Theme}}<a href="{{.Path}}">{{theme .Theme}}</a>{{else}}{{t "visits.no_theme"}}{{end}}</th><td>{{.Views}}</td><td>{{.Clicks}}</td></tr>{{end}}</tbody>
+  </table>
+  {{if .Clicks}}
+  <div class="server-groups">
+    <section>
+      <h2>{{t "visits.opened"}}</h2>
+      <table aria-label="{{t "visits.opened"}}">
+        <thead><tr><th>{{t "visits.story"}}</th><th>{{t "visits.clicks"}}</th></tr></thead>
+        <tbody>{{range .Opened}}{{template "visit-row" .}}{{end}}</tbody>
+      </table>
+    </section>
+    <section>
+      <h2>{{t "visits.publishers"}}</h2>
+      <table aria-label="{{t "visits.publishers"}}">
+        <thead><tr><th>{{t "visits.site"}}</th><th>{{t "visits.clicks"}}</th></tr></thead>
+        <tbody>{{range .Publishers}}{{template "visit-row" .}}{{end}}</tbody>
+      </table>
+    </section>
+  </div>
+  {{end}}
   {{if .Views}}
   <div class="server-groups">
     <section>
       <h2>{{t "visits.pages"}}</h2>
       <table aria-label="{{t "visits.pages"}}">
         <thead><tr><th>{{t "server.page"}}</th><th>{{t "visits.views"}}</th></tr></thead>
-        <tbody>{{range .Pages}}<tr><th scope="row">{{if .Path}}<a href="{{.Path}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</th><td>{{.Count}}</td></tr>{{end}}</tbody>
+        <tbody>{{range .Pages}}{{template "visit-row" .}}{{end}}</tbody>
       </table>
     </section>
     <section>
       <h2>{{t "visits.sources"}}</h2>
       <table aria-label="{{t "visits.sources"}}">
         <thead><tr><th>{{t "visits.site"}}</th><th>{{t "visits.visits"}}</th></tr></thead>
-        <tbody>{{range .Sources}}<tr><th scope="row">{{.Label}}</th><td>{{.Count}}</td></tr>{{end}}</tbody>
+        <tbody>{{range .Sources}}{{template "visit-row" .}}{{end}}</tbody>
       </table>
     </section>
   </div>
   {{end}}
+</div>
+{{end}}
+
+{{define "visit-row"}}<tr><th scope="row">{{if .Path}}<a href="{{.Path}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</th><td>{{.Count}}</td></tr>{{end}}
+
+{{define "visit-chart"}}
+<div class="visit-chart">
+  <small>{{.Scale}}</small>
+  <svg role="img" aria-label="{{.Label}}">
+    <line x1="0" x2="100%" y1="50%" y2="50%"/>
+    {{range .Bars}}<g><rect class="slot" x="{{.SlotX}}" width="{{.Slot}}" height="100%"/>{{if .Count}}<rect class="bar" x="{{.X}}" y="{{.Y}}" width="{{.Width}}" height="{{.Height}}" rx="2"/>{{end}}<title>{{day .Time}}: {{.Count}}</title></g>
+    {{end}}
+  </svg>
 </div>
 {{end}}

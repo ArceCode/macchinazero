@@ -376,6 +376,16 @@ if (visit) {
   setInterval(pulse,30000);
 }
 
+// Count which sources readers open. The request carries only the story ID.
+function countSource(event) {
+  if (event.button > 1) return;
+  const link = event.target.closest?.('a[rel~=ugc]:is(.headline,.domain,.story-source)');
+  const story = link?.closest('article.story');
+  if (story) navigator.sendBeacon?.('/clic',new URLSearchParams({id:story.id.slice(1)}));
+}
+document.addEventListener('click',countSource);
+document.addEventListener('auxclick',countSource);
+
 // A private draft is text only. Never load a third-party preview.
 const profileForm = $('#profile-form');
 if (profileForm) {

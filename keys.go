@@ -68,6 +68,9 @@ func (q *request) confirmKey(action string, f url.Values) error {
 	if err != nil {
 		return err
 	}
+	if action == "join" {
+		q.countEvent("joins")
+	}
 	if err := q.startSession(&account{Name: name, keyHash: keyHash}); err != nil {
 		return err
 	}

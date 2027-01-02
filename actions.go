@@ -598,6 +598,7 @@ func (q *request) publishItem(it *item, duplicate string, f url.Values) error {
 	if strings.HasPrefix(result, "duplicate:") {
 		return q.existingStory(result, it.content)
 	}
+	q.countPost(it)
 	return q.postSaved(it, http.StatusCreated)
 }
 

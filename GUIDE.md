@@ -343,9 +343,16 @@ going back to the page where the visit started.
 The figures leave out Home admins while signed in, reloads that the browser
 marks as such and programs that identify themselves as automated.
 
+The page also shows the share of visits from phones, the sign-ups, comments
+and trip reports of people who are not Home admins, page views by theme and
+how often readers open the source of a story. Themes use the stories' current
+theme. For source clicks the browser posts the story ID to `/clic` when a
+reader opens the link, so JavaScript is required and links opened from the
+context menu are missing. Android tablets count as phones, iPads as computers.
+
 Each process counts in memory and adds the totals once a second to the Redis
 hashes `visits:<UTC day>`, which expire after 400 days. The hashes hold
-page paths with story IDs and host names only. Profiles share one counter,
+totals, page paths with story IDs and host names only. Profiles share one counter,
 and search words are never stored. A crash can lose the last second.
 
 Each IPv4 address (or IPv6 /48) gets 300 ordinary requests per minute, including up

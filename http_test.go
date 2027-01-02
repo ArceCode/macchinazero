@@ -107,6 +107,9 @@ func TestFirstMinedCredit(t *testing.T) {
 	}
 	replay := &request{app: a, Now: now, CSRF: guest, ip: q.ip}
 	refused(t, replay.post("/join/confirm", f))
+	if got := a.visits.pending[now/86400]["joins"]; got != 1 {
+		t.Fatal("signups counted", got)
+	}
 	balance(t, s, "3rookie", 0)
 	refused(t, q.post("/visit", form))
 

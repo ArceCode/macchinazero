@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -31,11 +32,19 @@ type visitLog struct {
 	hosts   map[string]bool
 }
 
-// The hash fields are "views", "visits", "page:<key>" and "from:<host>".
-func (v *visitLog) add(now int64, page, host string, arrival bool) {
-	day := now / 86400
+// The hash fields are "views", "visits", "phone", "computer", "joins",
+// "comments", "trips", "page:<key>", "from:<host>", "click:<story ID>" and
+// "source:<host>".
+func (v *visitLog) add(now int64, fields ...string) {
 	v.Lock()
 	defer v.Unlock()
+	counts := v.counts(now / 86400)
+	for _, field := range fields {
+		counts[field]++
+	}
+}
+
+func (v *visitLog) counts(day int64) map[string]int64 {
 	if v.pending == nil {
 		v.pending = make(map[int64]map[string]int64)
 	}
@@ -44,15 +53,13 @@ func (v *visitLog) add(now int64, page, host string, arrival bool) {
 		counts = make(map[string]int64)
 		v.pending[day] = counts
 	}
-	counts["views"]++
-	counts["page:"+page]++
-	if !arrival {
-		return
-	}
-	counts["visits"]++
-	if host == "" {
-		return
-	}
+	return counts
+}
+
+func (v *visitLog) addSource(now int64, host string) {
+	day := now / 86400
+	v.Lock()
+	defer v.Unlock()
 	if v.day != day || v.hosts == nil {
 		v.day, v.hosts = day, make(map[string]bool)
 	}
@@ -61,7 +68,7 @@ func (v *visitLog) add(now int64, page, host string, arrival bool) {
 		return
 	}
 	v.hosts[host] = true
-	counts["from:"+host]++
+	v.counts(day)["from:"+host]++
 }
 
 func (v *visitLog) take() map[int64]map[string]int64 {
@@ -187,13 +194,78 @@ func (q *request) countVisit() {
 		return
 	}
 	host, arrival := q.arrival(h.Get("Referer"))
-	q.visits.add(q.Now, page, host, arrival)
+	q.visits.add(q.Now, "views", "page:"+page)
+	if !arrival {
+		return
+	}
+	q.visits.add(q.Now, "visits", device(h.Get("User-Agent")))
+	if host != "" {
+		q.visits.addSource(q.Now, host)
+	}
+}
+
+// Keep one of two words, never the browser or the model.
+func device(agent string) string {
+	if strings.Contains(agent, "Mobi") || strings.Contains(agent, "Android") {
+		return "phone"
+	}
+	return "computer"
+}
+
+// Count what members do, leaving out Home admins as in the visits.
+func (q *request) countEvent(field string) {
+	if !q.User.CanModerate("") {
+		q.visits.add(q.Now, field)
+	}
+}
+
+func (q *request) countPost(it *item) {
+	if !it.Story() {
+		q.countEvent("comments")
+	} else if it.Trip {
+		q.countEvent("trips")
+	}
+}
+
+// The browser reports that a reader opened the link of a story. Nothing says
+// who did, and only published stories have a counter.
+func (q *request) countClick(raw string) error {
+	q.w.WriteHeader(http.StatusNoContent)
+	h := q.r.Header
+	id, err := parseID(raw)
+	if err != nil || q.User.CanModerate("") || automated(h.Get("User-Agent"), h.Get("Accept-Language")) {
+		return nil
+	}
+	it, err := q.get(id, "")
+	if err != nil || !it.Story() || it.Status != "live" {
+		return nil
+	}
+	if host := domain(it.URL); host != "" {
+		q.visits.add(q.Now, "clicks", "click:"+num(id), "source:"+host)
+	}
+	return nil
 }
 
 type visitDay struct {
-	Time, Visits, Views int64
-	// Percentages for the chart. The policy forbids inline styles.
+	Time, Visits, Views    int64
+	Joins, Comments, Trips int64
+}
+
+// Positions are percentages, because the policy forbids inline styles.
+type visitBar struct {
+	Time, Count                      int64
 	X, Width, Slot, SlotX, Y, Height string
+}
+
+type visitChart struct {
+	Label        string
+	Total, Scale int64
+	Bars         []visitBar
+}
+
+type themeCount struct {
+	Theme, Path   string
+	Views, Clicks int64
 }
 
 type visitCount struct {
@@ -205,10 +277,14 @@ type visitReport struct {
 	Period               int
 	Periods              [3]int
 	Today, Visits, Views int64
-	Since                int64
-	Scale                int64
+	Clicks, Since        int64
+	Phone                string // Share of visits, when known.
 	Days                 []visitDay
+	Chart                visitChart
+	Members              []visitChart
 	Pages, Sources       []visitCount
+	Opened, Publishers   []visitCount
+	Themes               []themeCount
 }
 
 func (r *visitReport) First() int64 { return r.Days[0].Time }
@@ -228,6 +304,30 @@ func chartScale(top int64) int64 {
 			}
 		}
 	}
+}
+
+func newChart(label string, days []visitDay, value func(*visitDay) int64) visitChart {
+	c := visitChart{Label: label}
+	var top int64
+	for i := range days {
+		n := value(&days[i])
+		c.Total += n
+		top = max(top, n)
+	}
+	c.Scale = chartScale(top)
+	percent := func(n float64) string { return fmt.Sprintf("%.3f%%", n) }
+	slot := 100 / float64(len(days))
+	width := min(slot*.78, 4)
+	for i := range days {
+		n := value(&days[i])
+		height := 100 * float64(n) / float64(c.Scale)
+		c.Bars = append(c.Bars, visitBar{Time: days[i].Time, Count: n,
+			Slot: percent(slot), SlotX: percent(slot * float64(i)),
+			Width: percent(width), X: percent(slot*(float64(i)+.5) - width/2),
+			// The chart clips the extra height, which squares off the bottom.
+			Y: percent(100 - height), Height: percent(height + 10)})
+	}
+	return c
 }
 
 func topCounts(counts map[string]int64) []visitCount {
@@ -260,45 +360,89 @@ func (s *store) visitReport(now int64, period int) (*visitReport, error) {
 	}
 	r.Since = since * 86400
 	pages, sources := make(map[string]int64), make(map[string]int64)
-	var top, known int64
+	clicks, publishers := make(map[string]int64), make(map[string]int64)
+	var known, phone, computer int64
 	for i, reply := range replies[1:] {
 		counts, err := redis.Int64Map(reply, nil)
 		if err != nil {
 			return nil, err
 		}
-		day := visitDay{Time: (today - int64(period-1-i)) * 86400, Visits: counts["visits"], Views: counts["views"]}
+		day := visitDay{Time: (today - int64(period-1-i)) * 86400, Visits: counts["visits"], Views: counts["views"],
+			Joins: counts["joins"], Comments: counts["comments"], Trips: counts["trips"]}
 		r.Visits += day.Visits
 		r.Views += day.Views
 		r.Today = day.Visits
-		top = max(top, day.Visits)
+		r.Clicks += counts["clicks"]
+		phone += counts["phone"]
+		computer += counts["computer"]
 		for field, n := range counts {
 			if page, ok := strings.CutPrefix(field, "page:"); ok {
 				pages[page] += n
 			} else if host, ok := strings.CutPrefix(field, "from:"); ok {
 				sources[host] += n
 				known += n
+			} else if id, ok := strings.CutPrefix(field, "click:"); ok {
+				clicks["/item/"+id] += n
+			} else if host, ok := strings.CutPrefix(field, "source:"); ok {
+				publishers[host] += n
 			}
 		}
 		r.Days = append(r.Days, day)
 	}
-	r.Scale = chartScale(top)
-	percent := func(n float64) string { return fmt.Sprintf("%.3f%%", n) }
-	slot := 100 / float64(period)
-	width := min(slot*.78, 4)
-	for i := range r.Days {
-		d := &r.Days[i]
-		height := 100 * float64(d.Visits) / float64(r.Scale)
-		d.Slot, d.SlotX = percent(slot), percent(slot*float64(i))
-		d.Width, d.X = percent(width), percent(slot*(float64(i)+.5)-width/2)
-		// The chart clips the extra height, which squares off the bottom.
-		d.Y, d.Height = percent(100-height), percent(height+10)
+	if phone+computer > 0 {
+		r.Phone = fmt.Sprintf("%d%%", (100*phone+(phone+computer)/2)/(phone+computer))
 	}
+	if r.Themes, err = s.themeCounts(c, pages, clicks); err != nil {
+		return nil, err
+	}
+	r.Opened, r.Publishers = topCounts(clicks), topCounts(publishers)
 	r.Pages = topCounts(pages)
 	if r.Visits > known {
 		sources[""] = r.Visits - known
 	}
 	r.Sources = topCounts(sources)
 	return r, nil
+}
+
+// Add up theme pages and stories by their current theme, in the site's order.
+func (s *store) themeCounts(c redis.Conn, pages, clicks map[string]int64) ([]themeCount, error) {
+	byTheme := make(map[string]*themeCount)
+	var out []themeCount
+	for _, theme := range themes {
+		byTheme[theme] = &themeCount{Theme: theme, Path: "/tema/" + theme, Views: pages["/tema/"+theme]}
+	}
+	byTheme[""] = &themeCount{}
+	stories := make(map[string]bool)
+	for _, counts := range []map[string]int64{pages, clicks} {
+		for path := range counts {
+			if strings.HasPrefix(path, "/item/") {
+				stories[path] = true
+			}
+		}
+	}
+	for batch := range slices.Chunk(slices.Collect(maps.Keys(stories)), 1000) {
+		for _, path := range batch {
+			c.Send("HGET", s.prefix+"i:"+strings.TrimPrefix(path, "/item/"), "theme")
+		}
+		found, err := redis.Strings(c.Do(""))
+		if err != nil {
+			return nil, err
+		}
+		for i, path := range batch {
+			row := byTheme[found[i]]
+			if row == nil {
+				row = byTheme[""]
+			}
+			row.Views += pages[path]
+			row.Clicks += clicks[path]
+		}
+	}
+	for _, theme := range append(slices.Clone(themes), "") {
+		if row := byTheme[theme]; theme != "" || row.Views+row.Clicks > 0 {
+			out = append(out, *row)
+		}
+	}
+	return out, nil
 }
 
 func (p *page) visitsPage(period int64) error {
@@ -316,10 +460,18 @@ func (p *page) visitsPage(period int64) error {
 	if err != nil {
 		return err
 	}
-	for i := range r.Pages {
-		if err := p.labelPage(&r.Pages[i]); err != nil {
-			return err
+	for _, rows := range [][]visitCount{r.Pages, r.Opened} {
+		for i := range rows {
+			if err := p.labelPage(&rows[i]); err != nil {
+				return err
+			}
 		}
+	}
+	r.Chart = newChart(p.lang.text("visits.by_day"), r.Days, func(d *visitDay) int64 { return d.Visits })
+	r.Members = []visitChart{
+		newChart(p.lang.text("visits.joins"), r.Days, func(d *visitDay) int64 { return d.Joins }),
+		newChart(p.lang.text("visits.comments"), r.Days, func(d *visitDay) int64 { return d.Comments }),
+		newChart(p.lang.text("visits.trips"), r.Days, func(d *visitDay) int64 { return d.Trips }),
 	}
 	for i := range r.Sources {
 		if r.Sources[i].Label == "" {

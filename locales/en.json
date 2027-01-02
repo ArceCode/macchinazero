@@ -2238,5 +2238,16 @@
   "visits.direct": "Direct or unknown",
   "visits.profiles": "User profiles",
   "visits.removed": "Story no longer available",
-  "privacy.visits": "We count how often public pages are viewed and which sites readers come from. We keep only daily totals per page and per referring site, for about 13 months. These counts record no network addresses, accounts, search words or visited profiles, use no cookies and send nothing to outside services. To leave out automated programs we read the browser name, which we do not keep."
+  "privacy.visits": "We count how often public pages are viewed, which sites readers come from, how many visits come from a phone or a computer, and how often a story’s link is opened. We also count sign-ups, comments and trip reports per day. We keep only daily totals, for about 13 months. These counts record no network addresses, accounts, search words or visited profiles, use no cookies and send nothing to outside services. To leave out automated programs and tell phones from computers we read the browser name, which we do not keep.",
+  "visits.phone": "On a phone",
+  "visits.joins": "Sign-ups",
+  "visits.comments": "Comments",
+  "visits.trips": "Trip reports",
+  "visits.community": "Participation",
+  "visits.themes": "Reading by theme",
+  "visits.no_theme": "No theme",
+  "visits.clicks": "Source clicks",
+  "visits.opened": "Stories most opened at the source",
+  "visits.story": "Story",
+  "visits.publishers": "Sources most opened"
 }

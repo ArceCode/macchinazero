@@ -293,14 +293,19 @@ footer a:hover,footer .link:hover {color:var(--active)}
 .visits .vitals {margin:0 0 10px}
 .visits h2 {margin-top:22px}
 .visits tbody th {overflow-wrap:anywhere}
-.visit-chart {margin:6px 0 12px}
+.visits thead th {white-space:nowrap}
+.visit-chart {margin:6px 0 0}
 .visit-chart>small {display:block;border-bottom:1px solid var(--line)}
 .visit-chart svg {display:block;width:100%;height:150px;border-bottom:1px solid var(--border)}
 .visit-chart line {stroke:var(--line)}
 .visit-chart .slot {fill:transparent}
 .visit-chart .bar {fill:var(--active)}
 .visit-chart g:hover .slot {fill:var(--tint)}
-.visit-chart div {display:flex;justify-content:space-between}
+.visit-dates {display:flex;justify-content:space-between;margin-bottom:12px}
+.visit-members {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 24px}
+.visit-members h3 {margin:8px 0 0;font-size:14px;font-weight:500}
+.visit-members b {font:700 16px var(--mono);color:var(--active);margin-left:4px}
+.visit-members svg {height:64px}
 .panel.communities {max-width:none}
 .communities>p {max-width:84ch}
 .community-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;max-width:520px;margin-top:24px}
