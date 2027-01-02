@@ -736,8 +736,12 @@ details.composer>summary {color:inherit;gap:5px}
   #share-menu button {min-height:44px}
   #toast {width:max-content}
 }
+/* Keep the scenery clear of the site name and tagline, which have a fixed width. */
+@media(max-width:1050px) {
+  .mast {background-image:linear-gradient(90deg,#143c40 340px,#143c40d0 400px,transparent 500px),url(/static/sky.svg);background-size:100% 100%,cover}
+}
 @media(max-width:690px) {
-  .mast {background-image:linear-gradient(90deg,#143c40 25%,#143c40d0 55%,transparent 80%),url(/static/sky.svg);background-size:100% 100%,cover}
+  .mast {background-image:linear-gradient(90deg,#143c40 220px,#143c40d0 260px,transparent 340px),url(/static/sky.svg)}
   .fresh a {white-space:normal}
 }
 .theme-picker {position:relative;flex:none}
